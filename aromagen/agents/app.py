@@ -5,7 +5,7 @@ import math
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from .schemas import (
@@ -24,6 +24,11 @@ from .schemas import (
     SimplexPointRequest,
     SimplexPrepareAnchorsRequest,
     DevicePlaySequenceRequest,
+    PlaybackExpandRequest,
+    PlaybackExpandResponse,
+    PlaybackRampRequest,
+    PlaybackRampResponse,
+    PulseSchedule,
 )
 from .simplex_triangle import prepare_triangle
 from .simplex import (
@@ -41,11 +46,18 @@ from .openai_client import (
     compose_with_ensemble,
     compose_with_openai,
     describe_image,
-    expand_to_pulse_sequence,
     refine_with_openai,
     transcribe_audio,
     validate_relevance_with_openai,
 )
+from .pulse_schedule import (
+    AccentRampSpec,
+    expand_accent_ramp,
+    expand_playback_plan,
+    expand_to_pulse_sequence,
+    pulse_schedule_summary,
+)
+from .smell_context import get_state, update_from_playback
 from .conversation_logger import append_event, new_session_id
 from .example_bank import add_example
 from .interaction_retrieval import append_local_log
@@ -88,11 +100,21 @@ def _format_pulse_summary(pulse_sequence: List[ScentItem]) -> str:
     )
 
 
+def _resolve_pulse_schedule(request_schedule: Optional[PulseSchedule]) -> PulseSchedule:
+    if request_schedule in ("even", "front", "back"):
+        return request_schedule
+    default = settings.pulse_schedule
+    if default in ("even", "front", "back"):
+        return default  # type: ignore[return-value]
+    return "even"
+
+
 def _validate_and_expand(
     sentence: str,
     scent_sequence: List[ScentItem],
     catalog: Dict[str, Dict[str, Any]],
     justification: str,
+    pulse_schedule: PulseSchedule = "even",
 ) -> Dict[str, Any]:
     """Run the second-layer relevance validator, then expand the surviving
     (validated) odorants into the ratio-weighted pulse train. Falls back to
@@ -124,16 +146,22 @@ def _validate_and_expand(
 
     compatibility_warnings = check_compatibility_warnings(validated_sequence, catalog)
     pulse_sequence = expand_to_pulse_sequence(
-        validated_sequence, settings.pulse_seconds, settings.pulse_rounds
+        validated_sequence,
+        settings.pulse_seconds,
+        settings.pulse_rounds,
+        schedule=pulse_schedule,
     )
     pulse_summary = _format_pulse_summary(pulse_sequence)
-    combined_justification = f"{justification}\n\n{pulse_summary}" if pulse_summary else justification
+    sched_line = pulse_schedule_summary(pulse_sequence, pulse_schedule)
+    combined_justification = f"{justification}\n\n{pulse_summary}\n{sched_line}" if pulse_summary else justification
     return {
         "validated_sequence": validated_sequence,
         "removed_scents": removed_scents,
         "validation_reasoning": validation_reasoning,
         "compatibility_warnings": compatibility_warnings,
         "pulse_sequence": pulse_sequence,
+        "pulse_schedule": pulse_schedule,
+        "playback_meta": {"mode": "single_segment", "schedules_used": [pulse_schedule]},
         "justification": combined_justification,
     }
 
@@ -237,7 +265,10 @@ def health() -> Dict[str, Any]:
 
 
 @app.post("/device/play_sequence")
-async def device_play_sequence(request: DevicePlaySequenceRequest) -> Dict[str, Any]:
+async def device_play_sequence(
+    request: DevicePlaySequenceRequest,
+    session_id: Optional[str] = Query(default=None),
+) -> Dict[str, Any]:
     """Forward pulse train to the Flask BLE backend (browser only talks to :8000)."""
     url = f"{settings.ble_backend_url.rstrip('/')}/play_sequence"
     payload = {"sequence": [item.model_dump() for item in request.sequence]}
@@ -264,7 +295,80 @@ async def device_play_sequence(request: DevicePlaySequenceRequest) -> Dict[str, 
         )
     if resp.status_code >= 400:
         raise HTTPException(status_code=resp.status_code, detail=body.get("message") or body)
+
+    if session_id and settings.smell_context_enabled and request.sequence:
+        log_items = [
+            ScentItem(scent_name=f"slot_{item.scent_id}", scent_duration=item.duration, ratio=1.0)
+            for item in request.sequence
+        ]
+        state = update_from_playback(
+            session_id,
+            log_items,
+            tau_seconds=settings.smell_decay_tau_seconds,
+        )
+        body = {**body, "smell_context": state.to_prompt_block()}
+
     return body
+
+
+@app.get("/session/{session_id}/smell_context")
+def session_smell_context(session_id: str) -> Dict[str, Any]:
+    """Debug/read harness state for temporal sequencing studies."""
+    if not settings.smell_context_enabled:
+        return {"enabled": False, "smell_context": {}}
+    return {"enabled": True, "smell_context": get_state(session_id).to_prompt_block()}
+
+
+@app.post("/playback/expand", response_model=PlaybackExpandResponse)
+def playback_expand(request: PlaybackExpandRequest) -> PlaybackExpandResponse:
+    """Build phased pulse trains (Track 1–3) without calling the LLM."""
+    pulse_seconds = request.pulse_seconds if request.pulse_seconds is not None else settings.pulse_seconds
+    rounds = request.rounds if request.rounds is not None else settings.pulse_rounds
+    segment_specs = [(seg.scent_sequence, seg.schedule) for seg in request.segments]
+    bridge_seq = request.bridge.scent_sequence if request.bridge else None
+    bridge_rounds = request.bridge.rounds if request.bridge else 2
+    expanded = expand_playback_plan(
+        segment_specs,
+        pulse_seconds,
+        rounds,
+        bridge_sequence=bridge_seq,
+        bridge_rounds=bridge_rounds,
+        clearance_between_segments_seconds=request.clearance_between_segments_seconds,
+    )
+    meta = expanded.to_metadata()
+    meta["mode"] = "phased"
+    summary_sched = expanded.schedules_used[0] if len(expanded.schedules_used) == 1 else "phased"
+    session_id = request.session_id or new_session_id()
+    return PlaybackExpandResponse(
+        pulse_sequence=expanded.pulse_sequence,
+        pulse_schedule_summary=pulse_schedule_summary(expanded.pulse_sequence, summary_sched),  # type: ignore[arg-type]
+        playback_meta=meta,
+        session_id=session_id,
+    )
+
+
+@app.post("/playback/ramp", response_model=PlaybackRampResponse)
+def playback_ramp(request: PlaybackRampRequest) -> PlaybackRampResponse:
+    """Noise/base hold then linear accent ramp (time-to-recognition pilot)."""
+    pulse_seconds = request.pulse_seconds if request.pulse_seconds is not None else settings.pulse_seconds
+    spec = AccentRampSpec(
+        hold_pulses=request.hold_pulses,
+        ramp_pulses=request.ramp_pulses,
+        tail_pulses=request.tail_pulses,
+        final_accent_fraction=request.final_accent_fraction,
+        accent_name=request.accent_name,
+    )
+    try:
+        expanded, meta = expand_accent_ramp(request.base_sequence, spec, pulse_seconds)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    session_id = request.session_id or new_session_id()
+    return PlaybackRampResponse(
+        pulse_sequence=expanded.pulse_sequence,
+        pulse_schedule_summary=pulse_schedule_summary(expanded.pulse_sequence, "accent_ramp"),
+        playback_meta=meta,
+        session_id=session_id,
+    )
 
 
 @app.get("/cartridge/status")
@@ -452,7 +556,10 @@ def compose(request: ComposeRequest) -> ComposeResponse:
 
         validate_composition(result.scent_sequence, narrowed_catalog)
         session_id = new_session_id()
-        extra = _validate_and_expand(request.sentence, result.scent_sequence, narrowed_catalog, result.justification)
+        schedule = _resolve_pulse_schedule(request.pulse_schedule)
+        extra = _validate_and_expand(
+            request.sentence, result.scent_sequence, narrowed_catalog, result.justification, schedule
+        )
         output = result.model_copy(update={"session_id": session_id, **extra})
         append_event(
             "compose",
@@ -499,7 +606,10 @@ def feedback(request: FeedbackRequest) -> FeedbackResponse:
         validate_composition(result.scent_sequence, narrowed_catalog)
         session_id = request.session_id or new_session_id()
         relevance_sentence = f"{request.original_sentence} {request.latest_feedback}"
-        extra = _validate_and_expand(relevance_sentence, result.scent_sequence, narrowed_catalog, result.justification)
+        schedule = _resolve_pulse_schedule(request.pulse_schedule)
+        extra = _validate_and_expand(
+            relevance_sentence, result.scent_sequence, narrowed_catalog, result.justification, schedule
+        )
         output = result.model_copy(update={"session_id": session_id, **extra})
         append_event(
             "feedback",

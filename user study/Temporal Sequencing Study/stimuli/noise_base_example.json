@@ -1,0 +1,13 @@
+{
+  "base_sequence": [
+    { "scent_name": "Lemon", "scent_duration": 1, "ratio": 0.25 },
+    { "scent_name": "Clove Bud", "scent_duration": 1, "ratio": 0.25 },
+    { "scent_name": "Vanilla", "scent_duration": 1, "ratio": 0.25 },
+    { "scent_name": "Cypress", "scent_duration": 1, "ratio": 0.25 }
+  ],
+  "accent_name": "Lavender",
+  "hold_pulses": 12,
+  "ramp_pulses": 16,
+  "tail_pulses": 8,
+  "final_accent_fraction": 0.45
+}

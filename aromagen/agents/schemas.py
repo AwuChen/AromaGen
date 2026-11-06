@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Dict, List, Literal, Optional
+
+PulseSchedule = Literal["even", "front", "back"]
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from .settings import settings
@@ -13,6 +15,7 @@ SCENT_DURATION_MAX = settings.scent_duration_max
 
 class ComposeRequest(BaseModel):
     sentence: str = Field(min_length=1)
+    pulse_schedule: Optional[PulseSchedule] = None
 
 
 def scent_name_literal(choices: list[str]):
@@ -35,6 +38,8 @@ class ComposeResponse(BaseModel):
     validation_reasoning: str = ""
     compatibility_warnings: List[str] = []
     pulse_sequence: List[ScentItem] = []
+    pulse_schedule: PulseSchedule = "even"
+    playback_meta: Dict[str, Any] = {}
     request_category: str = ""
     ensemble_stability: Optional[Dict[str, Any]] = None
     session_id: str = ""
@@ -52,6 +57,7 @@ class FeedbackRequest(BaseModel):
     prior_rounds: List[FeedbackRound] = []
     latest_feedback: str = Field(min_length=1)
     session_id: Optional[str] = None
+    pulse_schedule: Optional[PulseSchedule] = None
 
 
 class FeedbackResponse(BaseModel):
@@ -63,6 +69,54 @@ class FeedbackResponse(BaseModel):
     validation_reasoning: str = ""
     compatibility_warnings: List[str] = []
     pulse_sequence: List[ScentItem] = []
+    pulse_schedule: PulseSchedule = "even"
+    playback_meta: Dict[str, Any] = {}
+    session_id: str = ""
+
+
+class PlaybackSegmentSpec(BaseModel):
+    scent_sequence: List[ScentItem] = Field(min_length=1)
+    schedule: PulseSchedule = "even"
+
+
+class BridgeSpec(BaseModel):
+    scent_sequence: List[ScentItem] = Field(min_length=1)
+    rounds: int = Field(default=2, ge=1, le=32)
+
+
+class PlaybackExpandRequest(BaseModel):
+    segments: List[PlaybackSegmentSpec] = Field(min_length=1, max_length=8)
+    bridge: Optional[BridgeSpec] = None
+    clearance_between_segments_seconds: float = Field(default=0.0, ge=0.0, le=120.0)
+    pulse_seconds: Optional[float] = Field(default=None, gt=0, le=60)
+    rounds: Optional[int] = Field(default=None, ge=1, le=64)
+    session_id: Optional[str] = None
+
+
+class PlaybackExpandResponse(BaseModel):
+    pulse_sequence: List[ScentItem]
+    pulse_schedule_summary: str = ""
+    playback_meta: Dict[str, Any] = {}
+    session_id: str = ""
+
+
+class PlaybackRampRequest(BaseModel):
+    """Track 1 pilot: noise/base hold, then ramp one accent (e.g. Lavender) by pulse fraction."""
+
+    base_sequence: List[ScentItem] = Field(min_length=1)
+    accent_name: str = Field(min_length=1)
+    hold_pulses: int = Field(default=12, ge=0, le=256)
+    ramp_pulses: int = Field(default=16, ge=1, le=256)
+    tail_pulses: int = Field(default=8, ge=0, le=256)
+    final_accent_fraction: float = Field(default=0.45, gt=0.0, le=1.0)
+    pulse_seconds: Optional[float] = Field(default=None, gt=0, le=60)
+    session_id: Optional[str] = None
+
+
+class PlaybackRampResponse(BaseModel):
+    pulse_sequence: List[ScentItem]
+    pulse_schedule_summary: str = ""
+    playback_meta: Dict[str, Any] = {}
     session_id: str = ""
 
 

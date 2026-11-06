@@ -26,110 +26,11 @@ from .schemas import (
 from .settings import settings
 from .example_bank import find_similar
 from .interaction_retrieval import get_top_k_blocks
+from .pulse_schedule import PulseSchedule, expand_to_pulse_sequence
 
 log = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
-
-
-def _apportion_counts(order: List[str], ratio_by_name: Dict[str, float], total_slots: int) -> Dict[str, int]:
-    """Split total_slots among `order` proportional to ratio_by_name, guaranteeing
-    every name gets at least 1 slot and the counts sum to exactly total_slots
-    (largest-remainder / Hamilton apportionment)."""
-    n = len(order)
-    total_slots = max(total_slots, n)  # never fully silence an odorant
-    total_ratio = sum(ratio_by_name.values()) or float(n)
-    shares = {name: (ratio_by_name.get(name, 1.0) / total_ratio) * total_slots for name in order}
-    counts = {name: max(1, int(shares[name])) for name in order}
-    remainder = total_slots - sum(counts.values())
-    if remainder > 0:
-        by_fraction = sorted(order, key=lambda name: shares[name] - int(shares[name]), reverse=True)
-        for i in range(remainder):
-            counts[by_fraction[i % n]] += 1
-    return counts
-
-
-def _nearest_free_slot(slots: List[Optional[str]], pos: int) -> int:
-    """Find the closest free slot to `pos`, searching both directions without
-    wrapping around the ends. Wrapping would place a collision on the
-    opposite side of the timeline from where it was supposed to land,
-    undermining the even spacing this resolves collisions for."""
-    if slots[pos] is None:
-        return pos
-    total = len(slots)
-    for offset in range(1, total):
-        later = pos + offset
-        if later < total and slots[later] is None:
-            return later
-        earlier = pos - offset
-        if earlier >= 0 and slots[earlier] is None:
-            return earlier
-    raise RuntimeError("No free slot available -- more occurrences than total slots")
-
-
-def _interleave_by_count(order: List[str], counts: Dict[str, int]) -> List[str]:
-    """Arrange each name's occurrences evenly across a single timeline of
-    len == sum(counts) -- every odorant spread at its own uniform pace,
-    with no strength-based bias toward earlier or later placement. Highest-
-    count names are placed first so they claim their ideal even spacing;
-    collisions resolve to the nearest free slot (not wrapped)."""
-    total = sum(counts.values())
-    slots: List[Optional[str]] = [None] * total
-    placement_order = sorted(order, key=lambda n: counts[n], reverse=True)
-    for name in placement_order:
-        count = counts[name]
-        for i in range(count):
-            frac = (i + 0.5) / count
-            pos = min(int(frac * total), total - 1)
-            pos = _nearest_free_slot(slots, pos)
-            slots[pos] = name
-    return [name for name in slots if name]
-
-
-def expand_to_pulse_sequence(
-    scent_sequence: List[ScentItem],
-    pulse_seconds: float,
-    rounds: int,
-) -> List[ScentItem]:
-    """Deterministically turn the model's conceptual scent pick into an
-    interleaved, ratio-weighted pulse train.
-
-    Every distinct odorant in scent_sequence (in first-appearance order,
-    ratios summed if it appears more than once) gets a share of a
-    `rounds * distinct_odorant_count` pulse budget proportional to its
-    ratio -- e.g. two odorants at 60/40 with rounds=8 get a 16-pulse budget
-    split ~10/6 instead of 8/8. This keeps total playback duration for a
-    given odorant count consistent with the old uniform scheme (so raising
-    `rounds` still means more perceptible exposure time), while now also
-    reflecting how central vs. supporting each odorant is to the blend.
-
-    Occurrences are spread evenly across the timeline for every odorant
-    regardless of `strength` -- no odorant is pushed earlier or later than
-    its ratio-weighted share would naturally place it. (Earlier versions of
-    this system skewed strong-smelling odorants later and weak ones earlier;
-    that bias was removed in favor of even mixing.)
-
-    The model's own per-scent durations (opening/heart/closing timing) are
-    intentionally not used here; this is a hardware-delivery experiment
-    (rapid, ratio-weighted alternation to encourage perceptual blending)
-    separate from the model's compositional reasoning, so it's implemented
-    as a deterministic post-processing step rather than asked of the model.
-    """
-    order: List[str] = []
-    ratio_by_name: Dict[str, float] = {}
-    for item in scent_sequence:
-        if item.scent_name not in ratio_by_name:
-            order.append(item.scent_name)
-            ratio_by_name[item.scent_name] = 0.0
-        ratio_by_name[item.scent_name] += max(item.ratio, 0.0)
-
-    if not order:
-        return []
-
-    total_slots = rounds * len(order)
-    counts = _apportion_counts(order, ratio_by_name, total_slots)
-    names = _interleave_by_count(order, counts)
-    return [ScentItem(scent_name=name, scent_duration=pulse_seconds) for name in names]
 
 
 def transcribe_audio(audio_bytes: bytes, filename: str = "audio.webm") -> str:

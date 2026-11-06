@@ -45,6 +45,9 @@ class Settings:
     descriptor_filter_top_k: int = int(os.getenv("DESCRIPTOR_FILTER_TOP_K", "24"))
     pulse_seconds: float = float(os.getenv("PULSE_SECONDS", "1"))
     pulse_rounds: int = int(os.getenv("PULSE_ROUNDS", "8"))
+    pulse_schedule: str = os.getenv("PULSE_SCHEDULE", "even")
+    smell_context_enabled: bool = os.getenv("SMELL_CONTEXT_ENABLED", "true").lower() == "true"
+    smell_decay_tau_seconds: float = float(os.getenv("SMELL_DECAY_TAU_SECONDS", "30"))
     validation_layer_enabled: bool = os.getenv("VALIDATION_LAYER_ENABLED", "false").lower() == "true"
 
     interaction_log_apps_script_url: str = os.getenv("INTERACTION_LOG_APPS_SCRIPT_URL", "")

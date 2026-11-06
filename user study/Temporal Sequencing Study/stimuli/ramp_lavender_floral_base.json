@@ -1,0 +1,13 @@
+{
+  "base_sequence": [
+    { "scent_name": "Lavender", "scent_duration": 1, "ratio": 0.15 },
+    { "scent_name": "Benz Sal", "scent_duration": 1, "ratio": 0.35 },
+    { "scent_name": "Lemon", "scent_duration": 1, "ratio": 0.25 },
+    { "scent_name": "Cypress", "scent_duration": 1, "ratio": 0.25 }
+  ],
+  "accent_name": "Lavender",
+  "hold_pulses": 10,
+  "ramp_pulses": 12,
+  "tail_pulses": 8,
+  "final_accent_fraction": 0.5
+}
