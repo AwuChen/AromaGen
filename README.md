@@ -1,8 +1,18 @@
-# AromaGen
+<div align="center">
 
-**AromaGen** is a wearable olfactory interface that maps free-form text, speech, and images into timed scent sequences over a programmable odorant palette, with human-in-the-loop refinement for personal memory and sensory experiences.
+# AromaGen: Interactive Generation of Rich Olfactory Experiences with Multimodal Language Models
 
-Developed at the MIT Media Lab. This repository contains the **open-source stack**: AI composition backend, BLE device control, demo UI, and study *instrumentation* (Apps Script templates). **Production interaction logs, RAG feedback corpora, and participant study exports are not included** — see [`docs/PUBLIC_RELEASE.md`](docs/PUBLIC_RELEASE.md).
+**Open-source stack for programmable multi-channel olfactory displays — compose, play, and refine scents from language, speech, and images.**
+
+[![Paper](https://img.shields.io/badge/Paper-2604.01650-B31B1B?style=flat-square)](https://arxiv.org/abs/2604.01650)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square)](https://www.python.org/)
+
+[Quick start](#quick-start) · [Repository](#repository-structure) · [API](#api-ai-backend-port-8000) · [Hardware](#hardware) · [Docs](#documentation) · [Citation](#citation)
+
+</div>
+
+**AromaGen** maps free-form text, speech, and images to timed pulse trains over a fixed 6–12 channel odorant palette, with human-in-the-loop refinement. This repo ships the composition backend (FastAPI + multimodal LLM), BLE device server, demo UIs, and study instrumentation templates. Developed at the MIT Media Lab. Production interaction logs, RAG corpora, and participant exports are not included — see [`docs/PUBLIC_RELEASE.md`](docs/PUBLIC_RELEASE.md).
 
 ---
 
@@ -147,9 +157,10 @@ Environment variables (`.env`, see `.env.example` for the full annotated list):
 
 ## Hardware
 
-- Off-the-shelf SCENTAC-style neck wearable, 12 fixed odorant slots
-- Single palette spanning 12 standardized descriptor categories (pleasant → unpleasant) — see `cartridge_sets.json`
-- BLE discovery: devices with `wear` in the name (`backend.py`)
+**Interface class (what AromaGen assumes).** A *programmable multi-channel olfactory display*: several fixed odorant channels (typically **6–12**), each loaded with one base material (liquid perfume, oil, or solid/slow-release), actuated on demand so software can play **timed pulse trains** rather than only a single static mix. Actuation is hardware-specific (e.g. piezo atomization, pump, solenoid, thermal); channels must support **repeated, relatively high-frequency pulses** (on the order of sub-second to few-second bursts, many pulses per trial) so ratios are expressed as **duty over time** across channels. You can use the lab neck-worn build or any custom dispenser that exposes the same control model (per-channel on/off timing, one or more channels active per step).
+
+- Reference build: 12-slot wearable used in studies; palette spans 12 standardized descriptor categories (pleasant → unpleasant) — see `cartridge_sets.json`
+- BLE discovery: devices with `wear` in the name (`backend.py`); pin a device with `BLE_DEVICE_ADDRESS` / `BLE_DEVICE_KEYWORD`
 
 Multi-device sync (optional): `./start_sync_server.sh` + `SYNC_SERVER_URL=ws://...`
 
@@ -165,21 +176,21 @@ Multi-device sync (optional): `./start_sync_server.sh` + `SYNC_SERVER_URL=ws://.
 
 ---
 
-## License
-
-MIT License — see [LICENSE](LICENSE).
-
----
-
 ## Citation
 
+If you use this code or system, please cite our [arXiv preprint](https://arxiv.org/abs/2604.01650) ([DOI](https://doi.org/10.48550/arXiv.2604.01650)):
+
 ```bibtex
-@inproceedings{aromagen2026,
-  title={AromaGen: Conversational AI for Wearable Olfactory Memory},
-  author={Chen, Awu and Liang, Paul and others},
-  booktitle={Proceedings of CHI},
-  year={2026}
+@article{aromagen2026,
+  title={AromaGen: Interactive Generation of Rich Olfactory Experiences with Multimodal Language Models},
+  author={Chen, Awu and Wang, Silang and Wen, Yunge and Yu, Jianing and Eisa, Zinab and Lopes, Ana Julia Santos and Brooks, Jas and Ishii, Hiroshi and Liang, Paul Pu},
+  year={2026},
+  eprint={2604.01650},
+  archivePrefix={arXiv},
+  primaryClass={cs.HC},
+  url={https://arxiv.org/abs/2604.01650},
+  doi={10.48550/arXiv.2604.01650}
 }
 ```
 
-*(Update when published.)*
+Released under the [MIT License](LICENSE).

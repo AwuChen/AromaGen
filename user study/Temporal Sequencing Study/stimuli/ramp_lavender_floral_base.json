@@ -1,11 +1,11 @@
 {
   "base_sequence": [
-    { "scent_name": "Lavender", "scent_duration": 1, "ratio": 0.15 },
-    { "scent_name": "Benz Sal", "scent_duration": 1, "ratio": 0.35 },
-    { "scent_name": "Lemon", "scent_duration": 1, "ratio": 0.25 },
-    { "scent_name": "Cypress", "scent_duration": 1, "ratio": 0.25 }
+    { "scent_name": "Lavender + Rose", "scent_duration": 1, "ratio": 0.12 },
+    { "scent_name": "Benz Sal", "scent_duration": 1, "ratio": 0.33 },
+    { "scent_name": "Orange + Lemon", "scent_duration": 1, "ratio": 0.28 },
+    { "scent_name": "Sandalwood", "scent_duration": 1, "ratio": 0.27 }
   ],
-  "accent_name": "Lavender",
+  "accent_name": "Lavender + Rose",
   "hold_pulses": 10,
   "ramp_pulses": 12,
   "tail_pulses": 8,

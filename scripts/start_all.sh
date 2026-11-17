@@ -26,6 +26,8 @@ if [ -z "$OPENAI_API_KEY" ]; then
 fi
 
 echo "🚀 Launching services in separate Terminal tabs..."
+echo "   Keep those tabs open — closing the 🟢 AI tab stops port 8000."
+echo "   If a tab exits immediately, open it again: ./restart_ai_backend.sh"
 echo ""
 
 osascript <<EOF
@@ -51,5 +53,6 @@ echo ""
 echo "🌐 Open http://localhost:8080"
 echo "🔺 Simplex UI (separate): ./scripts/start_simplex_ui.sh → http://127.0.0.1:8081"
 echo "🎚  Axis mixer UI:       ./scripts/start_axis_ui.sh      → http://127.0.0.1:8082"
+echo "⏱  Ramp pilot UI:       ./scripts/start_ramp_demo.sh    → http://127.0.0.1:8083"
 echo "   Confirm AI backend: http://127.0.0.1:8000/health"
 echo "💡 Stop all: ./kill_all.sh"

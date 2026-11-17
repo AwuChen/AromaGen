@@ -210,6 +210,15 @@ class DevicePlaySequenceRequest(BaseModel):
     sequence: List[DevicePlayItem] = Field(min_length=1)
 
 
+class PilotRampEventRequest(BaseModel):
+    session_id: str = Field(min_length=1)
+    event: Literal["trial_start", "trigger_lavender", "recognize", "trial_stop"]
+    pulse_index: int = Field(default=-1, ge=-1)
+    elapsed_ms: float = Field(default=0.0, ge=0)
+    accent_fraction: Optional[float] = None
+    note: str = ""
+
+
 class SimplexBlendResponse(BaseModel):
     weights: List[float]
     scent_sequence: List[ScentItem]

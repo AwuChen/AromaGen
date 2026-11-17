@@ -31,4 +31,4 @@ echo "✅ Starting AI Backend on port 8000..."
 echo "   API: http://localhost:8000"
 echo ""
 
-uvicorn aromagen.agents.app:app --reload --port 8000
+uvicorn aromagen.agents.app:app --reload --host 127.0.0.1 --port 8000

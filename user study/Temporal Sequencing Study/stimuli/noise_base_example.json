@@ -1,11 +1,11 @@
 {
   "base_sequence": [
-    { "scent_name": "Lemon", "scent_duration": 1, "ratio": 0.25 },
-    { "scent_name": "Clove Bud", "scent_duration": 1, "ratio": 0.25 },
-    { "scent_name": "Vanilla", "scent_duration": 1, "ratio": 0.25 },
-    { "scent_name": "Cypress", "scent_duration": 1, "ratio": 0.25 }
+    { "scent_name": "Orange + Lemon", "scent_duration": 1, "ratio": 0.25 },
+    { "scent_name": "Clove Bud + Cumin", "scent_duration": 1, "ratio": 0.25 },
+    { "scent_name": "Vanilla Sugar + Almond Extract", "scent_duration": 1, "ratio": 0.25 },
+    { "scent_name": "Cognac", "scent_duration": 1, "ratio": 0.25 }
   ],
-  "accent_name": "Lavender",
+  "accent_name": "Lavender + Rose",
   "hold_pulses": 12,
   "ramp_pulses": 16,
   "tail_pulses": 8,

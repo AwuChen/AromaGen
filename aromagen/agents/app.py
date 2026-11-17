@@ -23,7 +23,9 @@ from .schemas import (
     SimplexInterpolateRequest,
     SimplexPointRequest,
     SimplexPrepareAnchorsRequest,
+    DevicePlayItem,
     DevicePlaySequenceRequest,
+    PilotRampEventRequest,
     PlaybackExpandRequest,
     PlaybackExpandResponse,
     PlaybackRampRequest,
@@ -264,6 +266,49 @@ def health() -> Dict[str, Any]:
     return payload
 
 
+async def _forward_play_scent(item: DevicePlayItem) -> Dict[str, Any]:
+    url = f"{settings.ble_backend_url.rstrip('/')}/play_scent"
+    timeout = float(item.duration) + 15.0
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        resp = await client.post(url, json={"scent_id": item.scent_id, "duration": item.duration})
+    if resp.status_code >= 400:
+        try:
+            detail = resp.json()
+        except ValueError:
+            detail = resp.text
+        raise HTTPException(status_code=resp.status_code, detail=detail)
+    try:
+        return resp.json()
+    except ValueError:
+        raise HTTPException(status_code=502, detail="BLE backend returned non-JSON")
+
+
+@app.post("/device/play_pulse")
+async def device_play_pulse(
+    item: DevicePlayItem,
+    session_id: Optional[str] = Query(default=None),
+) -> Dict[str, Any]:
+    """Play one pulse (real-time orchestration — browser sends pulses one at a time)."""
+    try:
+        body = await _forward_play_scent(item)
+    except httpx.ConnectError:
+        raise HTTPException(
+            status_code=503,
+            detail=f"BLE backend not reachable at {settings.ble_backend_url}.",
+        )
+    except httpx.HTTPError as e:
+        raise HTTPException(status_code=502, detail=f"BLE backend request failed: {e}")
+
+    if session_id and settings.smell_context_enabled:
+        state = update_from_playback(
+            session_id,
+            [ScentItem(scent_name=f"slot_{item.scent_id}", scent_duration=item.duration, ratio=1.0)],
+            tau_seconds=settings.smell_decay_tau_seconds,
+        )
+        body = {**body, "smell_context": state.to_prompt_block()}
+    return body
+
+
 @app.post("/device/play_sequence")
 async def device_play_sequence(
     request: DevicePlaySequenceRequest,
@@ -345,6 +390,18 @@ def playback_expand(request: PlaybackExpandRequest) -> PlaybackExpandResponse:
         playback_meta=meta,
         session_id=session_id,
     )
+
+
+@app.post("/pilot/ramp/event")
+def pilot_ramp_event(request: PilotRampEventRequest) -> Dict[str, Any]:
+    """Log Track 1 pilot button events (recognize / smell-now) to dialogue JSONL."""
+    append_event(
+        "pilot_ramp",
+        session_id=request.session_id,
+        request=request.model_dump(),
+        response={"logged": True},
+    )
+    return {"success": True}
 
 
 @app.post("/playback/ramp", response_model=PlaybackRampResponse)

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AromaGen — Ramp pilot</title>
+  <link rel="stylesheet" href="ramp_demo.css">
+</head>
+<body>
+  <main class="panel">
+    <h1>Track 1 — time to Lavender</h1>
+    <p id="backendStatus" class="status warn">Checking AI backend…</p>
+    <p class="hint">
+      Static UI is <code>:8083</code> only. <strong>Start trial</strong> needs AI agents on
+      <code>:8000</code> (<code>./restart_ai_backend.sh</code> or <code>./start_all.sh</code>).
+      Pulses need BLE on <code>:5001</code> (<code>./start_ble_backend.sh</code>).
+    </p>
+
+    <label>
+      Stimulus preset
+      <select id="presetSelect">
+        <option value="floral">Medium — floral base → Lavender ramp</option>
+        <option value="noise">Hard — noise base → Lavender ramp</option>
+      </select>
+    </label>
+
+    <div class="row">
+      <button type="button" id="startBtn" class="primary">Start trial (hold / wait)</button>
+      <button type="button" id="triggerBtn" class="accent" disabled>Smell Lavender now</button>
+      <button type="button" id="recognizeBtn" disabled>Recognize Lavender</button>
+      <button type="button" id="stopBtn" disabled>Stop</button>
+    </div>
+
+    <dl class="stats">
+      <div><dt>Phase</dt><dd id="phaseLabel">idle</dd></div>
+      <div><dt>Pulse</dt><dd id="pulseLabel">—</dd></div>
+      <div><dt>Elapsed</dt><dd id="elapsedLabel">—</dd></div>
+      <div><dt>Target accent fraction</dt><dd id="fracLabel">—</dd></div>
+      <div><dt>Session</dt><dd id="sessionLabel">—</dd></div>
+    </dl>
+
+    <pre id="eventLog" class="log" aria-live="polite"></pre>
+  </main>
+  <script>
+    window.AROMAGEN_API_BASE = window.AROMAGEN_API_BASE || 'http://127.0.0.1:8000';
+  </script>
+  <script src="ramp_demo.js"></script>
+</body>
+</html>
