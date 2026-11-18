@@ -1,0 +1,33 @@
+.demo-shell-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  background: #0c0c0e;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+}
+
+.demo-shell-tab {
+  font: 500 0.82rem/1.2 system-ui, -apple-system, sans-serif;
+  color: rgba(255, 255, 255, 0.55);
+  text-decoration: none;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.demo-shell-tab:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.demo-shell-tab.is-active {
+  color: #e8fff0;
+  border-color: rgba(154, 230, 176, 0.45);
+  background: rgba(154, 230, 176, 0.12);
+}

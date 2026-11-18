@@ -78,6 +78,19 @@ class Settings:
     ensemble_weak_threshold: int = int(os.getenv("ENSEMBLE_WEAK_THRESHOLD", "3"))
     ensemble_retry_predictor_count: int = int(os.getenv("ENSEMBLE_RETRY_PREDICTOR_COUNT", "5"))
 
+    rag_compose_enabled: bool = os.getenv("RAG_COMPOSE_ENABLED", "true").lower() == "true"
+    rag_compose_min_similarity: float = float(os.getenv("RAG_COMPOSE_MIN_SIMILARITY", "0.78"))
+    rag_compose_use_dialogue: bool = os.getenv("RAG_COMPOSE_USE_DIALOGUE", "true").lower() == "true"
+    rag_compose_dialogue_max_events: int = int(os.getenv("RAG_COMPOSE_DIALOGUE_MAX_EVENTS", "400"))
+
+    image_gen_enabled: bool = os.getenv("IMAGE_GEN_ENABLED", "true").lower() == "true"
+    openai_image_model: str = os.getenv("OPENAI_IMAGE_MODEL", "gpt-image-1")
+    openai_image_size: str = os.getenv("OPENAI_IMAGE_SIZE", "1024x1024")
+    openai_image_quality: str = os.getenv("OPENAI_IMAGE_QUALITY", "standard")
+    generated_images_dir: Path = Path(
+        os.getenv("GENERATED_IMAGES_DIR", DATA_ROOT / "generated_images")
+    )
+
     ble_backend_url: str = os.getenv("BLE_BACKEND_URL", "http://127.0.0.1:5001")
 
 

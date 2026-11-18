@@ -16,9 +16,14 @@ echo ""
 
 check "AI agents" "http://127.0.0.1:8000/health" || true
 check "BLE backend" "http://127.0.0.1:5001/health" || true
-check "Demo UI" "http://127.0.0.1:8080/" || true
+check "Study demo" "http://127.0.0.1:8080/demo/" || true
+check "Simplex UI path" "http://127.0.0.1:8080/simplex/index.html" || true
+check "Ramp pilot path" "http://127.0.0.1:8080/ramp_demo/index.html" || true
 
 echo ""
+if ! curl -sf -m 2 "http://127.0.0.1:8080/simplex/index.html" >/dev/null; then
+  echo "Fix UI: ./kill_all.sh then ./scripts/start_demo_hub.sh (must serve aromagen/ui, not ui/demo)"
+fi
 if ! curl -sf -m 2 "http://127.0.0.1:8000/health" >/dev/null; then
   echo "Fix AI: in repo root, run ./restart_ai_backend.sh and LEAVE that terminal open"
   echo "     (you should see: Uvicorn running on http://127.0.0.1:8000)"

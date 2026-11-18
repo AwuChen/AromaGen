@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import httpx
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .schemas import (
     AcceptRequest,
@@ -71,6 +72,13 @@ from .cartridge import (
     validate_composition,
 )
 from .descriptor_filter import filter_relevant_scents
+from .rag_compose import compose_with_rag_or_llm, rag_compose_stats
+from .image_gen import (
+    build_scene_image_prompt,
+    get_generated_image_status,
+    schedule_scene_image_generation,
+)
+from .video_frames import extract_early_video_frame, ffmpeg_available
 
 log = logging.getLogger(__name__)
 
@@ -242,6 +250,13 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+settings.generated_images_dir.mkdir(parents=True, exist_ok=True)
+app.mount(
+    "/generated_images",
+    StaticFiles(directory=str(settings.generated_images_dir)),
+    name="generated_images",
+)
+
 
 @app.get("/health")
 def health() -> Dict[str, Any]:
@@ -263,6 +278,7 @@ def health() -> Dict[str, Any]:
     }
     if logging_configured and settings.interaction_log_sheet_url:
         payload["interaction_log_sheet_url"] = settings.interaction_log_sheet_url
+    payload["rag_compose"] = rag_compose_stats()
     return payload
 
 
@@ -594,30 +610,37 @@ def compose(request: ComposeRequest) -> ComposeResponse:
             request.sentence, catalog, settings.descriptor_filter_top_k
         )
 
-        # Concrete real-world smells ("strawberry", "sweaty") should compose
-        # consistently across runs; abstract requests ("nostalgia") benefit
-        # from run-to-run variability, so only concrete requests take the
-        # (slower, costlier) self-consistency ensemble path.
-        category = "abstract"
-        if settings.ensemble_enabled:
-            try:
-                category = classify_request_with_openai(request.sentence).category
-            except Exception as e:
-                log.warning("Request classification failed (%s); defaulting to single-shot compose", e)
+        session_id = new_session_id()
+        image_prompt: Optional[str] = None
+        generated_image_url: Optional[str] = None
+        image_status = "skipped"
+        if request.include_generated_image and settings.image_gen_enabled:
+            image_prompt = build_scene_image_prompt(request.sentence)
+            schedule_scene_image_generation(request.sentence, session_id)
+            image_status = "pending"
 
-        if category == "concrete" and settings.ensemble_enabled:
-            result = compose_with_ensemble(request.sentence, narrowed_catalog, cartridge_status)
-        else:
-            result = compose_with_openai(request.sentence, narrowed_catalog, cartridge_status)
-        result = result.model_copy(update={"request_category": category})
+        result, rag_metadata = compose_with_rag_or_llm(
+            request.sentence,
+            catalog,
+            narrowed_catalog,
+            cartridge_status,
+        )
 
         validate_composition(result.scent_sequence, narrowed_catalog)
-        session_id = new_session_id()
         schedule = _resolve_pulse_schedule(request.pulse_schedule)
         extra = _validate_and_expand(
             request.sentence, result.scent_sequence, narrowed_catalog, result.justification, schedule
         )
-        output = result.model_copy(update={"session_id": session_id, **extra})
+        output = result.model_copy(
+            update={
+                "session_id": session_id,
+                "generated_image_url": generated_image_url,
+                "generated_image_prompt": image_prompt,
+                "generated_image_status": image_status,
+                "rag_metadata": rag_metadata,
+                **extra,
+            }
+        )
         append_event(
             "compose",
             session_id=session_id,
@@ -629,6 +652,12 @@ def compose(request: ComposeRequest) -> ComposeResponse:
     except Exception as e:
         log.error("compose failed for sentence=%r: %s", request.sentence, e, exc_info=True)
         raise HTTPException(status_code=422, detail=str(e))
+
+
+@app.get("/generated_image/{session_id}")
+def generated_image_status(session_id: str) -> Dict[str, Any]:
+    """Poll async scene image generation started by POST /compose."""
+    return get_generated_image_status(session_id)
 
 
 @app.post("/feedback", response_model=FeedbackResponse)
@@ -799,3 +828,59 @@ async def describe_image_route(
     except Exception as e:
         log.error("describe_image failed: %s", e, exc_info=True)
         raise HTTPException(status_code=422, detail=str(e))
+
+
+ALLOWED_VIDEO_TYPES = {
+    "video/mp4",
+    "video/webm",
+    "video/quicktime",
+    "video/x-m4v",
+    "video/mpeg",
+}
+
+
+@app.get("/video/support")
+def video_support() -> Dict[str, Any]:
+    return {"ffmpeg_available": ffmpeg_available()}
+
+
+@app.post("/describe_video")
+async def describe_video_route(
+    video: UploadFile = File(...),
+    session_id: Optional[str] = Form(None),
+) -> Dict[str, Any]:
+    """Extract a mid-clip frame from a short video, then run vision smell analysis."""
+    if not settings.openai_api_key:
+        raise HTTPException(status_code=500, detail="OPENAI_API_KEY not configured")
+    if not video.content_type or video.content_type not in ALLOWED_VIDEO_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail="Expected MP4, WebM, or QuickTime video",
+        )
+    try:
+        content = await video.read()
+        frame_bytes, frame_mime, sample_time = extract_early_video_frame(
+            content, video.filename or "clip.mp4"
+        )
+        text = describe_image(frame_bytes, frame_mime)
+        append_event(
+            "describe_video",
+            session_id=session_id,
+            human_input=text,
+            request={
+                "filename": video.filename,
+                "content_type": video.content_type,
+                "frame_sample_time_sec": sample_time,
+            },
+            response={"text": text},
+        )
+        return {
+            "text": text,
+            "frame_sample_time_sec": sample_time,
+            "frame_content_type": frame_mime,
+        }
+    except RuntimeError as e:
+        raise HTTPException(status_code=501, detail=str(e)) from e
+    except Exception as e:
+        log.error("describe_video failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=422, detail=str(e)) from e

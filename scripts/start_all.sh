@@ -41,17 +41,18 @@ tell application "Terminal"
     delay 1
     tell application "System Events" to keystroke "t" using command down
     delay 0.5
-    do script "cd '$ROOT' && echo '🟡 Frontend (Port 8080)' && ./start_frontend.sh" in front window
+    do script "cd '$ROOT' && echo '🟣 Demo hub (Port 8080)' && ./scripts/start_demo_hub.sh" in front window
 end tell
 EOF
 
 echo ""
 echo "  🔵 BLE Backend:  http://localhost:5001"
 echo "  🟢 AI Backend:   http://localhost:8000"
-echo "  🟡 Frontend:     http://localhost:8080"
+echo "  🟣 Demo hub:     http://localhost:8080/"
 echo ""
-echo "🌐 Open http://localhost:8080"
-echo "🔺 Simplex UI (separate): ./scripts/start_simplex_ui.sh → http://127.0.0.1:8081"
+echo "🌐 Master hub: http://127.0.0.1:8080/  ·  Study: http://127.0.0.1:8080/demo/"
+echo "🟣 Or: ./start_master_demo.sh (BLE + agents + hub, same :8080 layout)"
+echo "🔺 Simplex UI (legacy port): ./scripts/start_simplex_ui.sh → http://127.0.0.1:8081"
 echo "🎚  Axis mixer UI:       ./scripts/start_axis_ui.sh      → http://127.0.0.1:8082"
 echo "⏱  Ramp pilot UI:       ./scripts/start_ramp_demo.sh    → http://127.0.0.1:8083"
 echo "   Confirm AI backend: http://127.0.0.1:8000/health"
