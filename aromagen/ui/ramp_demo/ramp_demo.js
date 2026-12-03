@@ -22,12 +22,33 @@ const ui = {
   targetMixLabel: document.getElementById('targetMixLabel'),
   pulseNowLabel: document.getElementById('pulseNowLabel'),
   recipeDeltaLabel: document.getElementById('recipeDeltaLabel'),
+  harnessGapLabel: document.getElementById('harnessGapLabel'),
   elapsedLabel: document.getElementById('elapsedLabel'),
   fracLabel: document.getElementById('fracLabel'),
   lingerLabel: document.getElementById('lingerLabel'),
 };
 
 let activeTier = 'intra';
+
+function getEmissionPolicy() {
+  const r = document.querySelector('input[name="emissionPolicy"]:checked');
+  if (r && (r.value === 'kv_cache' || r.value === 'kv_mask')) return r.value;
+  return 'independent';
+}
+
+function syncEmissionPanels() {
+  const policy = getEmissionPolicy();
+  const showKv = policy === 'kv_cache' || policy === 'kv_mask';
+  document.querySelectorAll('.kv-only').forEach(function (el) {
+    el.classList.toggle('hidden', !showKv);
+  });
+}
+
+function pilotNoteSuffix(note) {
+  const pol = trial && trial.emissionPolicy ? trial.emissionPolicy : getEmissionPolicy();
+  if (!note) return pol;
+  return note + '|' + pol;
+}
 
 function recipeToRatioMap(scentSequence) {
   const map = {};
@@ -129,6 +150,21 @@ function showRecipeDeltaPanel(lines, highlightName) {
   setText(ui.recipeDeltaLabel, text);
 }
 
+function showHarnessGap(meta) {
+  if (!ui.harnessGapLabel) return;
+  const vec = (meta && meta.gap_vector) || {};
+  const lines = Object.keys(vec)
+    .sort()
+    .map(function (k) {
+      return k + ' · ' + Math.round(vec[k] * 100) + '%';
+    });
+  const parts = [];
+  if (meta && meta.mask_note) parts.push(meta.mask_note);
+  if (meta && meta.top_up) parts.push('top-up pulse');
+  if (lines.length) parts.push(lines.join('\n'));
+  setText(ui.harnessGapLabel, parts.length ? parts.join('\n') : '(empty gap)');
+}
+
 function presetsForTier(tier) {
   const presets = kvPresets().presets;
   return Object.keys(presets).filter(function (key) {
@@ -154,6 +190,9 @@ function syncPlaybackControls() {
   document.querySelectorAll('.intra-only').forEach(function (el) {
     el.classList.toggle('hidden', !isRamp);
   });
+  const emissionField = document.getElementById('emissionField');
+  if (emissionField) emissionField.classList.toggle('hidden', isRamp);
+  if (!isRamp) syncEmissionPanels();
 }
 
 function rebuildPresetSelect() {
@@ -180,10 +219,14 @@ function initTierRadios() {
       rebuildPresetSelect();
     });
   });
+  document.querySelectorAll('input[name="emissionPolicy"]').forEach(function (radio) {
+    radio.addEventListener('change', syncEmissionPanels);
+  });
   if (ui.presetSelect) {
     ui.presetSelect.addEventListener('change', syncPlaybackControls);
   }
   rebuildPresetSelect();
+  syncEmissionPanels();
 }
 
 let scentsByName = {};
@@ -228,6 +271,18 @@ if (typeof window.loadStudyRecipes === 'function') {
   initTierRadios();
 }
 
+window.addEventListener('pilot-study-rest-start', function (e) {
+  const d = e.detail || {};
+  logLine(
+    'Study rest started — ' +
+      (d.seconds != null ? d.seconds + 's' : '?') +
+      (d.note ? ' (' + d.note + ')' : '')
+  );
+});
+window.addEventListener('pilot-study-rest-end', function () {
+  logLine('Study rest ended — next trial unlocked');
+});
+
 function logLine(text) {
   if (typeof console !== 'undefined' && console.debug) console.debug('[pilot]', text);
 }
@@ -247,6 +302,90 @@ function startPulseClock() {
 function secondsSincePhaseStart(phaseT0) {
   if (phaseT0 == null) return null;
   return (performance.now() - phaseT0) / 1000;
+}
+
+function ensureExpandSmellClock(phase) {
+  if (!trial || trial.mode !== 'expand') return;
+  const now = performance.now();
+  if (phase === 'A' && trial.smellAT0 == null) {
+    trial.smellAT0 = trial.t0 != null ? trial.t0 : now;
+  }
+  if (phase === 'B' && trial.smellBT0 == null) {
+    trial.smellBT0 = now;
+  }
+}
+
+function canRecognizeExpandPhase(phaseKey) {
+  if (!trial || trial.mode !== 'expand') return false;
+  const p = trial.expandSmellPhase;
+  if (phaseKey === 'A') return p === 'A';
+  if (phaseKey === 'B') {
+    if (p === 'B') return true;
+    if (p === 'done' && trial.smellARecognized) return true;
+    return false;
+  }
+  return false;
+}
+
+/** Persist chart row + study inter-trial rest after both A and B recognized. */
+function finalizeExpandRecognition() {
+  if (!trial || trial.mode !== 'expand') return;
+  if (trial.studyRowCommitted) return;
+  ensureExpandSmellClock('A');
+  ensureExpandSmellClock('B');
+  if (trial.timeRecognizeA_s == null && trial.smellAT0 != null) {
+    trial.timeRecognizeA_s = secondsSincePhaseStart(trial.smellAT0);
+  }
+  if (trial.timeRecognizeB_s == null && trial.smellBT0 != null) {
+    trial.timeRecognizeB_s = secondsSincePhaseStart(trial.smellBT0);
+  }
+  if (
+    trial.timeRecognizeA_s == null ||
+    trial.timeRecognizeB_s == null ||
+    !isFinite(trial.timeRecognizeA_s) ||
+    !isFinite(trial.timeRecognizeB_s)
+  ) {
+    logLine('Trial not saved — missing valid Recognize A/B times');
+    return;
+  }
+  trial.studyRowCommitted = true;
+  const meta = {};
+  const spec =
+    (trial.presetKey && kvPresets().presets[trial.presetKey]) || selectedPresetSpec();
+  if (spec) {
+    meta.descriptor_a = spec.descriptorA || '';
+    meta.descriptor_b = spec.descriptorB || '';
+  } else if (trial.descriptorA || trial.descriptorB) {
+    meta.descriptor_a = trial.descriptorA || '';
+    meta.descriptor_b = trial.descriptorB || '';
+  }
+  if (trial.sessionId) meta.session_id = trial.sessionId;
+  const ctx = window.studyRunContext;
+  if (ctx) {
+    meta.participant_id = ctx.participant_id || '';
+    meta.run_id = ctx.run_id || '';
+    if (ctx.trial_index != null) meta.trial_index = ctx.trial_index;
+    if (ctx.step && ctx.step.mask_agent) meta.mask_agent = ctx.step.mask_agent;
+  }
+  if (window.PilotTierCompare) {
+    window.PilotTierCompare.setCurrentPartial(
+      trial.navigationTier,
+      trial.emissionPolicy,
+      trial.timeRecognizeA_s,
+      trial.timeRecognizeB_s
+    );
+    window.PilotTierCompare.recordTrial(
+      trial.navigationTier,
+      trial.presetKey,
+      trial.timeRecognizeA_s,
+      trial.timeRecognizeB_s,
+      trial.emissionPolicy,
+      meta
+    );
+  } else if (window.PilotStudyRunner && window.PilotStudyRunner.onTrialRecorded) {
+    window.PilotStudyRunner.onTrialRecorded();
+  }
+  logLine('Trial recorded — tA=' + trial.timeRecognizeA_s.toFixed(1) + 's tB=' + trial.timeRecognizeB_s.toFixed(1) + 's');
 }
 
 function markExpandSmellPhaseClock() {
@@ -292,9 +431,10 @@ async function loadCatalog() {
 async function postPilotEvent(event, pulseIndex, note, elapsedOverrideMs) {
   if (!trial || !trial.sessionId) return;
   const frac = accentFractionAt(pulseIndex);
-  const pilotNote =
+  const baseNote =
     note ||
     [trial.navigationTier, trial.presetKey, trial.mode].filter(Boolean).join('/');
+  const pilotNote = pilotNoteSuffix(baseNote);
   const elapsed =
     elapsedOverrideMs != null ? elapsedOverrideMs : Math.round(elapsedMs());
   await fetch(API_BASE + '/pilot/ramp/event', {
@@ -325,8 +465,34 @@ async function defaultPulseSeconds() {
   return pulseSeconds;
 }
 
+/** Historical study labels → live cartridge names (same map as interaction_retrieval.LEGACY_ODORANT_NAMES). */
+const ODORANT_ALIASES = {
+  orange: 'Orange + Lemon',
+  lavender: 'Lavender + Rose',
+  'lavender + jasmine + rose': 'Lavender + Rose',
+  vanilla: 'Vanilla Sugar + Almond Extract',
+  'birch tar oil': 'Birch tar oil + Coffee + Clove Bud',
+  'clove bud': 'Clove Bud + Cumin',
+  'seaweed accord': 'Seaweed + Fenugreek + Garlic',
+  'thyme + olive leaf + seaweed + garlic': 'Seaweed + Fenugreek + Garlic',
+};
+
+function catalogName(name) {
+  const raw = String(name || '').trim();
+  if (!raw) return raw;
+  if (scentsByName[raw]) return raw;
+  const aliased = ODORANT_ALIASES[raw.toLowerCase()];
+  if (aliased && scentsByName[aliased]) return aliased;
+  const lower = raw.toLowerCase();
+  const keys = Object.keys(scentsByName);
+  for (let i = 0; i < keys.length; i += 1) {
+    if (keys[i].toLowerCase() === lower) return keys[i];
+  }
+  return aliased || raw;
+}
+
 function scentNameToId(name) {
-  const meta = scentsByName[name];
+  const meta = scentsByName[catalogName(name)];
   if (!meta || !meta.location) return null;
   const id = parseInt(meta.location, 10);
   return id >= 1 && id <= 12 ? id : null;
@@ -581,8 +747,56 @@ async function loopSmellUntilRecognized(slice, pulseStart, smellKey, desc) {
   }
 }
 
+async function fetchDeltaBCycle(idleSecondsBefore) {
+  const res = await fetch(API_BASE + '/playback/delta', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      session_id: trial.sessionId,
+      scent_sequence: trial.scentSequenceB,
+      schedule: trial.bSchedule || 'front',
+      rounds: trial.bRounds || 7,
+      pulse_seconds: trial.pulseSeconds,
+      idle_seconds_before: idleSecondsBefore || 0,
+      mask: trial.emissionPolicy === 'kv_mask',
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || 'Delta playback build failed');
+  showHarnessGap(data.playback_meta || {});
+  return data.pulse_sequence || [];
+}
+
+async function loopSmellKVUntilRecognized(nameB, clearanceSec) {
+  trial.expandSmellPhase = 'B';
+  trial.currentSmellLabel =
+    trial.emissionPolicy === 'kv_mask'
+      ? 'smell B — ' + nameB + ' (cover, then KV gap)'
+      : 'smell B — ' + nameB + ' (KV gap loop)';
+  setText(ui.phaseLabel, trial.currentSmellLabel);
+  trial.smellBRecognized = false;
+  if (ui.recognizeABtn) ui.recognizeABtn.disabled = true;
+  if (ui.recognizeBBtn) ui.recognizeBBtn.disabled = false;
+  if (trial.recipeMapB) showActiveTargetMix(nameB, trial.recipeMapB);
+
+  let firstCycle = true;
+  while (trial.running && !trial.smellBRecognized) {
+    const idle = firstCycle ? clearanceSec : 0;
+    firstCycle = false;
+    const slice = await fetchDeltaBCycle(idle);
+    if (!slice.length) {
+      logLine('KV gap empty — waiting 0.5s');
+      await new Promise(function (resolve) {
+        setTimeout(resolve, 500);
+      });
+      continue;
+    }
+    await playSmellCycleInterruptible(slice, trial.nextIndex, 'B');
+  }
+}
+
 /** All type:expand presets — smell A loops until Recognize A, clearance, smell B until Recognize B. */
-async function playExpandUntilRecognized(pulses, boundaries, clearanceSec, nameA, nameB) {
+async function playExpandUntilRecognized(pulses, boundaries, clearanceSec, nameA, nameB, emissionPolicy) {
   if (boundaries.length < 2) {
     logLine('WARN: need 2 segment_boundaries — falling back to single loop');
     await loopSmellUntilRecognized(pulses, 0, 'A', nameA);
@@ -613,7 +827,11 @@ async function playExpandUntilRecognized(pulses, boundaries, clearanceSec, nameA
   }
 
   if (!trial.running) return;
-  await loopSmellUntilRecognized(sliceB, bB.pulse_start, 'B', nameB);
+  if (emissionPolicy === 'kv_cache' || emissionPolicy === 'kv_mask') {
+    await loopSmellKVUntilRecognized(nameB, clearanceSec);
+  } else {
+    await loopSmellUntilRecognized(sliceB, bB.pulse_start, 'B', nameB);
+  }
 }
 
 async function runTrialLoop() {
@@ -737,10 +955,14 @@ async function startExpandTrial() {
       ? Number(data.pulse_sequence[0].scent_duration)
       : pulseSeconds;
 
+  const emissionPolicy = getEmissionPolicy();
+  const segB = spec.body.segments && spec.body.segments[1] ? spec.body.segments[1] : null;
+
   trial = {
     mode: 'expand',
     navigationTier: spec.tier,
     presetKey: presetKey,
+    emissionPolicy: emissionPolicy,
     sessionId: data.session_id,
     pulseSeconds: seqPulse > 0 ? seqPulse : pulseSeconds,
     pulses: data.pulse_sequence,
@@ -757,8 +979,13 @@ async function startExpandTrial() {
     smellBT0: null,
     timeRecognizeA_s: null,
     timeRecognizeB_s: null,
+    studyRowCommitted: false,
   };
 
+  window.pilotExpandTrialRunning = true;
+  if (window.PilotStudyRunner && window.PilotStudyRunner.syncStudyPlaybackGate) {
+    window.PilotStudyRunner.syncStudyPlaybackGate();
+  }
   ui.startExpandBtn.disabled = true;
   ui.stopExpandBtn.disabled = false;
   resetExpandButtons();
@@ -783,25 +1010,53 @@ async function startExpandTrial() {
   trial.recipeMapA = recipeToRatioMap(seqA);
   trial.recipeMapB = recipeToRatioMap(seqB);
   trial.recipeDeltaLines = recipeDeltaTowardB(trial.recipeMapA, trial.recipeMapB);
+  trial.scentSequenceB = seqB;
+  trial.bSchedule = segB && segB.schedule ? segB.schedule : 'front';
+  trial.bRounds = spec.body.rounds != null ? Number(spec.body.rounds) : 7;
   clearExpandLivePanels();
   setText(ui.recipeDeltaLabel, formatRecipeDeltaLines(trial.recipeDeltaLines));
+  if (emissionPolicy === 'kv_cache' || emissionPolicy === 'kv_mask') {
+    setText(ui.harnessGapLabel, '(computed each B cycle)');
+  } else {
+    setText(ui.harnessGapLabel, '—');
+  }
 
   try {
-    await playExpandUntilRecognized(trial.pulses, boundaries, clearanceSec, nameA, nameB);
+    await playExpandUntilRecognized(
+      trial.pulses,
+      boundaries,
+      clearanceSec,
+      nameA,
+      nameB,
+      emissionPolicy
+    );
     trial.currentSmellLabel = '';
     trial.expandSmellPhase = 'done';
     if (trial.running) {
+      trial.expandSmellPhase = 'done';
       setText(ui.phaseLabel, 'done');
       resetExpandButtons();
       logLine('Trial complete (A and B recognized)');
     }
+    if (trial.smellARecognized && trial.smellBRecognized) {
+      finalizeExpandRecognition();
+    }
   } catch (e) {
     logLine('Expand error: ' + e.message);
+    setText(ui.phaseLabel, 'Error: ' + e.message);
   } finally {
-    ui.startExpandBtn.disabled = false;
+    window.pilotExpandTrialRunning = false;
     ui.stopExpandBtn.disabled = true;
     trial.running = false;
     setText(ui.pulseNowLabel, '—');
+    if (trial.smellARecognized && trial.smellBRecognized && !trial.studyRowCommitted) {
+      finalizeExpandRecognition();
+    }
+    if (window.PilotStudyRunner && window.PilotStudyRunner.syncStudyPlaybackGate) {
+      window.PilotStudyRunner.syncStudyPlaybackGate();
+    } else if (!window.PilotStudyRunner || !window.PilotStudyRunner.isResting || !window.PilotStudyRunner.isResting()) {
+      ui.startExpandBtn.disabled = false;
+    }
   }
 }
 
@@ -883,11 +1138,12 @@ ui.stopBtn.addEventListener('click', function () {
 
 ui.recognizeABtn.addEventListener('click', function () {
   if (!trial || trial.mode !== 'expand') return;
-  if (trial.expandSmellPhase !== 'A') {
-    logLine('Recognize smell A ignored (not in smell A phase)');
+  if (!canRecognizeExpandPhase('A')) {
+    logLine('Recognize smell A ignored (phase=' + trial.expandSmellPhase + ')');
     return;
   }
   trial.smellARecognized = true;
+  ensureExpandSmellClock('A');
   trial.timeRecognizeA_s = secondsSincePhaseStart(trial.smellAT0);
   logLine('RECOGNIZE smell A — stopping loop, t=' + (trial.timeRecognizeA_s || 0).toFixed(2) + 's');
   postPilotEvent(
@@ -898,17 +1154,23 @@ ui.recognizeABtn.addEventListener('click', function () {
   );
   if (ui.recognizeABtn) ui.recognizeABtn.disabled = true;
   if (window.PilotTierCompare && trial.timeRecognizeA_s != null) {
-    window.PilotTierCompare.setCurrentPartial(trial.navigationTier, trial.timeRecognizeA_s, null);
+    window.PilotTierCompare.setCurrentPartial(
+      trial.navigationTier,
+      trial.emissionPolicy,
+      trial.timeRecognizeA_s,
+      null
+    );
   }
 });
 
 ui.recognizeBBtn.addEventListener('click', function () {
   if (!trial || trial.mode !== 'expand') return;
-  if (trial.expandSmellPhase !== 'B') {
-    logLine('Recognize smell B ignored (not in smell B phase)');
+  if (!canRecognizeExpandPhase('B')) {
+    logLine('Recognize smell B ignored (phase=' + trial.expandSmellPhase + ')');
     return;
   }
   trial.smellBRecognized = true;
+  ensureExpandSmellClock('B');
   trial.timeRecognizeB_s = secondsSincePhaseStart(trial.smellBT0);
   logLine('RECOGNIZE smell B — stopping loop, t=' + (trial.timeRecognizeB_s || 0).toFixed(2) + 's');
   postPilotEvent(
@@ -918,23 +1180,7 @@ ui.recognizeBBtn.addEventListener('click', function () {
     trial.timeRecognizeB_s != null ? trial.timeRecognizeB_s * 1000 : null
   );
   if (ui.recognizeBBtn) ui.recognizeBBtn.disabled = true;
-  if (
-    window.PilotTierCompare &&
-    trial.timeRecognizeA_s != null &&
-    trial.timeRecognizeB_s != null
-  ) {
-    window.PilotTierCompare.setCurrentPartial(
-      trial.navigationTier,
-      trial.timeRecognizeA_s,
-      trial.timeRecognizeB_s
-    );
-    window.PilotTierCompare.recordTrial(
-      trial.navigationTier,
-      trial.presetKey,
-      trial.timeRecognizeA_s,
-      trial.timeRecognizeB_s
-    );
-  }
+  finalizeExpandRecognition();
 });
 
 ui.stopExpandBtn.addEventListener('click', function () {
@@ -944,8 +1190,13 @@ ui.stopExpandBtn.addEventListener('click', function () {
   trial.smellBRecognized = true;
   postPilotEvent('trial_stop', trial.nextIndex);
   logLine('Stopped expand');
-  ui.startExpandBtn.disabled = false;
+  window.pilotExpandTrialRunning = false;
   ui.stopExpandBtn.disabled = true;
   resetExpandButtons();
   setText(ui.phaseLabel, 'stopped');
+  if (window.PilotStudyRunner && window.PilotStudyRunner.syncStudyPlaybackGate) {
+    window.PilotStudyRunner.syncStudyPlaybackGate();
+  } else {
+    ui.startExpandBtn.disabled = false;
+  }
 });

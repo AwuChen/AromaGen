@@ -451,17 +451,17 @@
       "best_similarity": 6,
       "scent_sequence": [
         {
-          "scent_name": "vinegar",
+          "scent_name": "Vinegar",
           "scent_duration": 1.0,
           "ratio": 0.6
         },
         {
-          "scent_name": "cognac",
+          "scent_name": "Cognac",
           "scent_duration": 1.0,
           "ratio": 0.3
         },
         {
-          "scent_name": "lavender",
+          "scent_name": "Lavender + Rose",
           "scent_duration": 1.0,
           "ratio": 0.1
         }
@@ -577,17 +577,17 @@
       "best_similarity": 6,
       "scent_sequence": [
         {
-          "scent_name": "vinegar",
+          "scent_name": "Vinegar",
           "scent_duration": 1.0,
           "ratio": 0.4
         },
         {
-          "scent_name": "clove bud",
+          "scent_name": "Clove Bud + Cumin",
           "scent_duration": 1.0,
           "ratio": 0.2
         },
         {
-          "scent_name": "birch tar oil",
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
           "scent_duration": 1.0,
           "ratio": 0.4
         }
@@ -598,12 +598,12 @@
       "best_similarity": 7,
       "scent_sequence": [
         {
-          "scent_name": "seaweed accord",
+          "scent_name": "Seaweed + Fenugreek + Garlic",
           "scent_duration": 1.0,
           "ratio": 0.7126436781609196
         },
         {
-          "scent_name": "isovaleric acid",
+          "scent_name": "Isovaleric acid",
           "scent_duration": 1.0,
           "ratio": 0.28735632183908044
         }
@@ -839,17 +839,17 @@
       "best_similarity": 2,
       "scent_sequence": [
         {
-          "scent_name": "vanilla",
+          "scent_name": "Vanilla Sugar + Almond Extract",
           "scent_duration": 1.0,
           "ratio": 0.6
         },
         {
-          "scent_name": "benz sal",
+          "scent_name": "Benz Sal",
           "scent_duration": 1.0,
           "ratio": 0.25
         },
         {
-          "scent_name": "cognac",
+          "scent_name": "Cognac",
           "scent_duration": 1.0,
           "ratio": 0.15
         }
@@ -902,17 +902,17 @@
       "best_similarity": 6,
       "scent_sequence": [
         {
-          "scent_name": "clove bud",
+          "scent_name": "Clove Bud + Cumin",
           "scent_duration": 1.0,
           "ratio": 0.4
         },
         {
-          "scent_name": "sandalwood",
+          "scent_name": "Sandalwood",
           "scent_duration": 1.0,
           "ratio": 0.4
         },
         {
-          "scent_name": "vanilla",
+          "scent_name": "Vanilla Sugar + Almond Extract",
           "scent_duration": 1.0,
           "ratio": 0.2
         }
@@ -1074,17 +1074,17 @@
       "best_similarity": 6,
       "scent_sequence": [
         {
-          "scent_name": "orange",
+          "scent_name": "Orange + Lemon",
           "scent_duration": 1.0,
           "ratio": 0.6
         },
         {
-          "scent_name": "isovaleric acid",
+          "scent_name": "Isovaleric acid",
           "scent_duration": 1.0,
           "ratio": 0.3
         },
         {
-          "scent_name": "cognac",
+          "scent_name": "Cognac",
           "scent_duration": 1.0,
           "ratio": 0.1
         }

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .interaction_retrieval import (
-    LEGACY_ODORANT_NAMES,
+    canonicalize_odorant_name,
     find_exact_session_block,
     parse_ratio_string,
 )
@@ -32,8 +32,18 @@ DEFAULT_RECIPES_JSON = DATA_ROOT / "study_descriptor_recipes.json"
 
 
 def _canonical_odorant_name(name: str) -> str:
-    n = (name or "").strip()
-    return LEGACY_ODORANT_NAMES.get(n, n)
+    return canonicalize_odorant_name(name)
+
+
+def _canonicalize_sequence(seq: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    out: List[Dict[str, Any]] = []
+    for item in seq or []:
+        if not isinstance(item, dict):
+            continue
+        row = dict(item)
+        row["scent_name"] = canonicalize_odorant_name(str(row.get("scent_name") or ""))
+        out.append(row)
+    return out
 
 
 def composition_dict_to_ratio_items(comp: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -167,7 +177,7 @@ def resolve_descriptor_recipe(descriptor: str) -> Optional[Dict[str, Any]]:
                     "descriptor": target,
                     "source": rec.get("source", "study_descriptor_recipes_json"),
                     "best_similarity": rec.get("best_similarity"),
-                    "scent_sequence": rec["scent_sequence"],
+                    "scent_sequence": _canonicalize_sequence(rec["scent_sequence"]),
                 }
         except (json.JSONDecodeError, OSError) as e:
             log.warning("study_descriptor_recipes.json unreadable: %s", e)
@@ -178,7 +188,7 @@ def resolve_descriptor_recipe(descriptor: str) -> Optional[Dict[str, Any]]:
             "descriptor": block["target"],
             "source": "study_feedback_global_best",
             "best_similarity": block.get("best_similarity"),
-            "scent_sequence": block["scent_sequence"],
+            "scent_sequence": _canonicalize_sequence(block["scent_sequence"]),
         }
     return None
 

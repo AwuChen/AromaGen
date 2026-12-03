@@ -105,6 +105,26 @@ class PlaybackExpandResponse(BaseModel):
     session_id: str = ""
 
 
+class PlaybackDeltaRequest(BaseModel):
+    """B1 KV-cache: gap pulses from target recipe minus session lingering vector."""
+
+    session_id: str = Field(min_length=1)
+    scent_sequence: List[ScentItem] = Field(min_length=1)
+    schedule: PulseSchedule = "front"
+    rounds: int = Field(default=7, ge=1, le=64)
+    pulse_seconds: Optional[float] = Field(default=None, gt=0, le=60)
+    idle_seconds_before: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=120.0,
+        description="Apply harness decay before gap (e.g. inter-segment clearance)",
+    )
+    mask: bool = Field(
+        default=False,
+        description="Prepend a short Benz Sal cover when linger exceeds target B, then the gap train",
+    )
+
+
 class PlaybackRampRequest(BaseModel):
     """Track 1 pilot: noise/base hold, then ramp one accent (e.g. Lavender) by pulse fraction."""
 
@@ -222,6 +242,27 @@ class PilotRampEventRequest(BaseModel):
     elapsed_ms: float = Field(default=0.0, ge=0)
     accent_fraction: Optional[float] = None
     note: str = ""
+
+
+class PilotRecognitionTrial(BaseModel):
+    """One finished A→B recognition time, used to rebuild the condition chart."""
+
+    tier: Literal["intra", "adjacent", "distant"]
+    policy: Literal["independent", "kv_cache", "kv_mask"] = "independent"
+    preset: str = ""
+    tA_s: float = Field(ge=0)
+    tB_s: float = Field(ge=0)
+    ts: int = Field(ge=0)
+    # User-study export fields (optional)
+    participant_id: str = ""
+    run_id: str = ""
+    trial_index: Optional[int] = None
+    descriptor_a: str = ""
+    descriptor_b: str = ""
+    rest_before_s: Optional[float] = None
+    clearance_s: Optional[float] = None
+    mask_agent: str = ""
+    session_id: str = ""
 
 
 class SimplexBlendResponse(BaseModel):

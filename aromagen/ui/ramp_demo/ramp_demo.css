@@ -6,7 +6,7 @@ body {
 }
 
 .panel {
-  max-width: 48rem;
+  max-width: 64rem;
   margin: 2rem auto;
   padding: 1.5rem;
 }
@@ -192,6 +192,27 @@ button.accent {
   background: #fa5252;
 }
 
+.legend-kv-a {
+  background: #228be6;
+}
+
+.legend-kv-b {
+  background: #e03131;
+}
+
+.legend-mask-a {
+  background: #0ca678;
+}
+
+.legend-mask-b {
+  background: #f08c00;
+}
+
+.chart-legend-wide {
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+}
+
 .tier-chart-host {
   width: 100%;
   background: #1a1d23;
@@ -203,7 +224,8 @@ button.accent {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 240px;
+  max-height: 320px;
+  min-height: 260px;
 }
 
 .tier-chart-svg .chart-axis {
@@ -220,16 +242,95 @@ button.accent {
 }
 
 .tier-chart-svg .chart-bar-tag {
-  fill: #ffffff;
-  font-size: 10px;
+  fill: #bdc1c6;
+  font-size: 9px;
   font-weight: 600;
   font-family: system-ui, sans-serif;
 }
 
-.tier-chart-svg .chart-tier-label {
+.tier-chart-svg .chart-policy-label {
   fill: #ffffff;
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 500;
   font-family: system-ui, sans-serif;
+}
+
+.tier-chart-svg .chart-tier-name {
+  fill: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: system-ui, sans-serif;
+}
+
+.tier-chart-svg .chart-tier-meta {
+  fill: #9aa0a6;
+  font-size: 9px;
+  font-family: ui-monospace, monospace;
+}
+
+.study-run {
+  border: 1px solid #3d4148;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+  background: #181b20;
+}
+
+.study-run h2 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.study-run-note {
+  font-size: 0.85rem;
+  color: #9aa0a6;
+  margin: 0 0 0.75rem;
+}
+
+.study-run-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.study-run-actions {
+  margin-bottom: 0.5rem;
+}
+
+.study-lock {
+  font-size: 0.85rem;
+  display: block;
+  margin: 0.5rem 0;
+}
+
+.study-rest {
+  color: #8ce99a;
+  font-weight: 500;
+  font-size: 1.05rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: #1e3a2f;
+}
+
+.study-run.study-rest-active {
+  box-shadow: 0 0 0 2px #8ce99a;
+}
+
+.study-run.study-rest-active .study-rest {
+  background: #2d4a3e;
+}
+
+.study-queue {
+  font-size: 0.75rem;
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.study-queue-details summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
 }
 

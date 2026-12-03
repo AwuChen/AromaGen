@@ -8,6 +8,7 @@
 | `learned_examples.json.example` | Yes | Copy to `learned_examples.json` or let the backend create `[]` |
 | `study_descriptor_recipes.json` | Yes (regen) | Best-similarity mix per Final User Study descriptor; `scripts/export_study_descriptor_recipes.py` |
 | `dialogue/dialogue_*.jsonl` | **No** (gitignored) | Local session logs from demos |
+| `pilot_recognition_times.jsonl` | **No** (gitignored) | KV pilot chart rows (time to Recognize A/B by condition and emission) |
 | `interaction_log.jsonl` | **No** | Local RAG / feedback log (from optional frontend logging) |
 | `interaction_log_embeddings.json` | **No** | Embedding cache for retrieval |
 | `learned_examples.json` | **No** | Accepted compositions for ICL at compose time |

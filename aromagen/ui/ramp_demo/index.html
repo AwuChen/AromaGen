@@ -13,8 +13,38 @@
     <h1>KV-cache pilot</h1>
     <p id="backendStatus" class="status warn">Checking…</p>
 
+    <section class="study-run" id="studyRunSection" aria-labelledby="studyRunHeading">
+      <h2 id="studyRunHeading">User study run</h2>
+      <p class="study-run-note">Masking agent is fixed to <strong>Benz Sal</strong> on KV + mask trials (server). Randomizes navigation condition, preset, and emission order per participant.</p>
+      <div class="study-run-grid">
+        <label>Participant ID <input type="text" id="studyParticipantId" placeholder="TS-P01" autocomplete="off" /></label>
+        <label>Presets / condition (max 5)
+          <input type="number" id="studyPresetsPerTier" min="1" max="5" value="5" />
+        </label>
+        <label>Rest between trials (s)
+          <input type="number" id="studyRestTrial" min="30" max="600" value="90" />
+        </label>
+        <label>Rest after each navigation condition (s)
+          <input type="number" id="studyRestCondition" min="60" max="900" value="180" />
+        </label>
+      </div>
+      <div class="row study-run-actions">
+        <button type="button" id="studyStartBtn" class="primary">Build randomized queue &amp; start</button>
+        <button type="button" id="studySkipRestBtn" disabled>Skip rest / next trial</button>
+        <button type="button" id="studyExportBtn">Download data (CSV for Excel)</button>
+      </div>
+      <label class="study-lock"><input type="checkbox" id="studyManualLock" /> Lock manual tier / preset / emission during study run</label>
+      <p><strong>Progress:</strong> <span id="studyProgress">—</span></p>
+      <p><strong>Current trial:</strong> <span id="studyStepLabel">—</span></p>
+      <p id="studyRestLabel" class="study-rest" aria-live="polite">—</p>
+      <details class="study-queue-details">
+        <summary>Queue preview</summary>
+        <pre id="studyQueuePreview" class="study-queue"></pre>
+      </details>
+    </section>
+
     <fieldset class="tier-field">
-      <legend>Tier</legend>
+      <legend>Conditions</legend>
       <div class="tier-radios">
         <label><input type="radio" name="navTier" value="intra" checked /> Intra</label>
         <label><input type="radio" name="navTier" value="adjacent" /> Adjacent</label>
@@ -26,6 +56,15 @@
       Stimulus preset
       <select id="presetSelect"></select>
     </label>
+
+    <fieldset class="tier-field expand-only hidden" id="emissionField">
+      <legend>Emission (smell B)</legend>
+      <div class="tier-radios">
+        <label><input type="radio" name="emissionPolicy" value="independent" checked /> Independent — full study recipe each loop</label>
+        <label><input type="radio" name="emissionPolicy" value="kv_cache" /> KV-cache — from lingering smell</label>
+        <label><input type="radio" name="emissionPolicy" value="kv_mask" /> KV + mask — cover lingering smell, then build toward B</label>
+      </div>
+    </fieldset>
 
     <div class="row intra-only" id="intraControls">
       <button type="button" id="startBtn" class="primary">Start trial</button>
@@ -47,19 +86,24 @@
       <div class="intra-only"><dt>Target accent fraction</dt><dd id="fracLabel">—</dd></div>
       <div class="expand-only hidden"><dt>Target mix</dt><dd id="targetMixLabel" class="linger">—</dd></div>
       <div class="expand-only hidden"><dt>Pulse now</dt><dd id="pulseNowLabel">—</dd></div>
-      <div class="expand-only hidden stats-full"><dt>Δ toward B</dt><dd id="recipeDeltaLabel" class="linger">—</dd></div>
+      <div class="expand-only hidden stats-full"><dt>Δ toward B (recipe)</dt><dd id="recipeDeltaLabel" class="linger">—</dd></div>
+      <div class="expand-only hidden stats-full kv-only hidden"><dt>Gap / mask (smell B)</dt><dd id="harnessGapLabel" class="linger">—</dd></div>
       <div class="stats-full"><dt>Linger</dt><dd id="lingerLabel" class="linger">—</dd></div>
     </dl>
 
     <section class="tier-compare" id="tierCompareSection" aria-labelledby="tierCompareHeading">
       <div class="tier-compare-head">
-        <h2 id="tierCompareHeading">Recognition time by tier</h2>
+        <h2 id="tierCompareHeading">Recognition time by condition</h2>
         <button type="button" id="tierCompareReset" class="tier-compare-reset">Reset data</button>
       </div>
-      <p class="tier-compare-note">Mean seconds from first pulse to Recognize A / B · saved in this browser</p>
-      <div class="chart-legend">
-        <span class="legend-swatch legend-a"></span> Smell A
-        <span class="legend-swatch legend-b"></span> Smell B
+      <p class="tier-compare-note">Mean time to Recognize A/B · Independent, KV-cache, KV + mask · saved in aromagen/data</p>
+      <div class="chart-legend chart-legend-wide">
+        <span><span class="legend-swatch legend-a"></span> Indep A</span>
+        <span><span class="legend-swatch legend-b"></span> Indep B</span>
+        <span><span class="legend-swatch legend-kv-a"></span> KV A</span>
+        <span><span class="legend-swatch legend-kv-b"></span> KV B</span>
+        <span><span class="legend-swatch legend-mask-a"></span> Mask A</span>
+        <span><span class="legend-swatch legend-mask-b"></span> Mask B</span>
       </div>
       <div id="tierChart" class="tier-chart-host"></div>
     </section>
@@ -67,8 +111,9 @@
   <script>
     window.AROMAGEN_API_BASE = window.AROMAGEN_API_BASE || 'http://127.0.0.1:8000';
   </script>
-  <script src="kv_presets.js"></script>
-  <script src="pilot_tier_compare.js?v=2"></script>
-  <script src="ramp_demo.js?v=20"></script>
+  <script src="kv_presets.js?v=3"></script>
+  <script src="pilot_tier_compare.js?v=8"></script>
+  <script src="pilot_study_runner.js?v=3"></script>
+  <script src="ramp_demo.js?v=27"></script>
 </body>
 </html>

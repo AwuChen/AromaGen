@@ -55,6 +55,39 @@ LEGACY_ODORANT_NAMES = {
     "Thyme + Olive Leaf + Seaweed + Garlic": "Seaweed + Fenugreek + Garlic",
 }
 
+
+def canonicalize_odorant_name(name: str) -> str:
+    """Map historical / case-variant odorant labels onto the live cartridge name."""
+    n = (name or "").strip()
+    if not n:
+        return n
+    if n in LEGACY_ODORANT_NAMES:
+        return LEGACY_ODORANT_NAMES[n]
+    current = {
+        "Benz Sal",
+        "Sandalwood",
+        "Clove Bud + Cumin",
+        "Lavender + Rose",
+        "Orange + Lemon",
+        "Vanilla Sugar + Almond Extract",
+        "Birch tar oil + Coffee + Clove Bud",
+        "Eucalyptus",
+        "Cognac",
+        "Vinegar",
+        "Isovaleric acid",
+        "Seaweed + Fenugreek + Garlic",
+    }
+    if n in current:
+        return n
+    low = n.lower()
+    for key, val in LEGACY_ODORANT_NAMES.items():
+        if key.lower() == low:
+            return val
+    for cur in current:
+        if cur.lower() == low:
+            return cur
+    return n
+
 # Current names also need to be recognized (as identity mappings) so the
 # parser below can find them in ratio strings that already use the current
 # name. Sorted longest-first so e.g. "Birch tar oil + Coffee + Clove Bud" is

@@ -39,17 +39,21 @@ Optional standalone: `./scripts/start_ramp_demo.sh` on **:8083** (same UI files)
 
 | Tier | Presets (`kv_presets.js` + `study_expert_recipes.js`) | API |
 | --- | --- | --- |
-| **1 Intra** | Floral cluster: Lavender (ramp within descriptor); Lavender → rose | `/playback/ramp` + `/playback/expand` |
-| **2 Adjacent** | Orange → Lavender; Lavender → Peppermint tea | `/playback/expand` |
-| **3 Distant** | Cinnamon roll → Lavender | `/playback/expand` — vent after trial |
+| **1 Intra** | 5 Floral (and same-cluster) A→B pairs, e.g. Lavender → rose | `/playback/expand` |
+| **2 Adjacent** | 5 cross-neighbor pairs, e.g. mango → rose, Orange → Lavender (`STIMULUS_SELECTION.md`) | `/playback/expand` |
+| **3 Distant** | 5 low-overlap pairs, e.g. Black pepper → Lavender, durian → rose | `/playback/expand` — vent after trial |
 
 **Stimulus policy:** Descriptor labels from the 50-word pool (`pilot_config.py`). **Ratios = highest logged similarity mix**, same as multimodal compose RAG (`interaction_retrieval._group_into_blocks` → `best_ratio` / `best_similarity`): try local `interaction_log.jsonl` first, else feedback master CSV (`aromagen/agents/study_descriptor_recipes.py`). Regenerate offline cache: `python3 scripts/export_study_descriptor_recipes.py` → `aromagen/data/study_descriptor_recipes.json`. Hub UI calls `GET /pilot/descriptor_recipes` on load. Not `EXPERT_RATIOS` unless no study row exists.
 
-**Expand playback (all A→B presets):** `POST /device/warmup` before first pulse (**elapsed** starts at first pulse). **Smell A cycles** until facilitator/participant presses **Recognize smell A** → **3 s** clearance → **smell B cycles** until **Recognize smell B** (no fixed segment duration). Events: `note` `smell_A` / `smell_B`. **Intra ramp** = warmup + hold/ramp loops with trigger buttons.
+**Expand playback (all hub presets):** `POST /device/warmup` before first pulse (**elapsed** starts at first pulse). **Smell A cycles** until **Recognize smell A** → **3 s** clearance → **smell B cycles** until **Recognize smell B**. Events: `note` `smell_A` / `smell_B`. Pair list: `aromagen/ui/ramp_demo/kv_presets.js` (`TIER_PAIRS`, 5 per tier).
 
-**Hub live panels (expand):** *Target mix* = study best-sim recipe for the active descriptor; *Pulse now* = current odorant pulse; *Δ toward smell B* = recipe-level additions vs smell A (study mixes); *Smell context* = harness linger after each pulse.
+**Hub live panels (expand):** *Target mix* = study best-sim recipe for the active descriptor; *Pulse now* = current odorant pulse; *Δ toward B (recipe)* = study A vs B mixes; *KV gap (smell B)* = harness gap vector when **KV-cache** emission is selected; *Linger* = integrated harness after each pulse.
 
-**Recognition time by tier (hub footer):** bar chart of mean time-to-Recognize for smell A and B per navigation tier (intra / adjacent / distant); `localStorage` on the facilitator machine. Reset with *Reset data*. Still mirrored in `pilot_ramp` JSONL on recognize events (`elapsed_ms`, `note` `smell_A` / `smell_B`).
+**Emission:** *Independent* = smell A and smell B both use full study recipes (B0). *KV-cache* = smell A full recipe; each smell B loop calls `POST /playback/delta` (target B minus `lingering_vector`, then expanded pulses). *KV + mask* = same gap, with a short **Benz Sal** cover first when linger exceeds target B on other channels. That cover is the Track 4 note in `PROTOCOL.md` (Perfumed/Clean cover, not cancellation). If the residual is Benz Sal itself, no extra cover is added. Clearance seconds applied as harness decay on the first B delta request.
+
+**Recognition time by condition (hub footer):** per condition, six bars — Independent, KV-cache, and KV + mask, each with A and B. Each finished trial is appended to `aromagen/data/pilot_recognition_times.jsonl` and mirrored in `localStorage`. The page reloads the file on open, so clearing the browser cache does not drop the chart. **Reset data** clears both. Button events still go to `pilot_ramp` JSONL (`note` like `smell_B|kv_mask`).
+
+**User study run (hub header):** participant ID, randomized queue (navigation condition × preset × emission), timed rest between trials and after each condition block, lock manual controls. Operator script: `user study/Temporal Sequencing Study/KV_PILOT_RUN_PROTOCOL.md`. Export: **Download data (CSV for Excel)** → `GET /pilot/recognition_times/export.csv` or `python3 scripts/export_pilot_recognition.py`.
 
 Optional: `./scripts/check_services.sh`
 

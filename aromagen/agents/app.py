@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -27,12 +28,16 @@ from .schemas import (
     DevicePlayItem,
     DevicePlaySequenceRequest,
     PilotRampEventRequest,
+    PilotRecognitionTrial,
+    PlaybackDeltaRequest,
     PlaybackExpandRequest,
     PlaybackExpandResponse,
     PlaybackRampRequest,
     PlaybackRampResponse,
     PulseSchedule,
 )
+from .playback_delta import expand_delta_train
+from .pilot_recognition_store import append_trial, clear_trials, export_trials_csv, load_trials
 from .simplex_triangle import prepare_triangle
 from .simplex import (
     DEFAULT_ANCHOR_PRESETS,
@@ -471,6 +476,31 @@ def playback_expand(request: PlaybackExpandRequest) -> PlaybackExpandResponse:
     )
 
 
+@app.post("/playback/delta", response_model=PlaybackExpandResponse)
+def playback_delta(request: PlaybackDeltaRequest) -> PlaybackExpandResponse:
+    """State-aware segment: target mix minus session lingering (smell KV-cache B1)."""
+    pulse_seconds = request.pulse_seconds if request.pulse_seconds is not None else settings.pulse_seconds
+    state = get_state(request.session_id)
+    if request.idle_seconds_before > 0 and settings.smell_context_enabled:
+        state.apply_decay(request.idle_seconds_before, settings.smell_decay_tau_seconds)
+    linger = dict(state.lingering) if settings.smell_context_enabled else {}
+    pulses, meta = expand_delta_train(
+        request.scent_sequence,
+        linger,
+        pulse_seconds,
+        request.rounds,
+        schedule=request.schedule,
+        mask=request.mask,
+    )
+    summary = pulse_schedule_summary(pulses, request.schedule)
+    return PlaybackExpandResponse(
+        pulse_sequence=pulses,
+        pulse_schedule_summary=summary,
+        playback_meta=meta,
+        session_id=request.session_id,
+    )
+
+
 @app.get("/pilot/descriptor_recipe")
 def pilot_descriptor_recipe(target: str = Query(..., min_length=1)) -> Dict[str, Any]:
     """Study descriptor mix — interaction log best-similarity round, else feedback CSV."""
@@ -500,6 +530,34 @@ def pilot_ramp_event(request: PilotRampEventRequest) -> Dict[str, Any]:
         response={"logged": True},
     )
     return {"success": True}
+
+
+@app.get("/pilot/recognition_times")
+def pilot_recognition_times() -> Dict[str, Any]:
+    """Chart rows saved under aromagen/data/pilot_recognition_times.jsonl."""
+    return {"trials": load_trials()}
+
+
+@app.post("/pilot/recognition_times")
+def pilot_recognition_times_append(trial: PilotRecognitionTrial) -> Dict[str, Any]:
+    wrote = append_trial(trial.model_dump())
+    return {"success": True, "written": wrote}
+
+
+@app.delete("/pilot/recognition_times")
+def pilot_recognition_times_clear() -> Dict[str, Any]:
+    clear_trials()
+    return {"success": True}
+
+
+@app.get("/pilot/recognition_times/export.csv")
+def pilot_recognition_times_export_csv() -> PlainTextResponse:
+    """Download recognition times as CSV (Excel-friendly UTF-8 BOM)."""
+    body = export_trials_csv()
+    headers = {
+        "Content-Disposition": 'attachment; filename="pilot_recognition_times.csv"',
+    }
+    return PlainTextResponse(content=body, media_type="text/csv; charset=utf-8", headers=headers)
 
 
 @app.post("/playback/ramp", response_model=PlaybackRampResponse)
