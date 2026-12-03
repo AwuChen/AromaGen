@@ -88,3 +88,19 @@ def check_compatibility_warnings(
                 message += f": {reason}"
             warnings.append(message)
     return warnings
+
+
+def catalog_name_by_slot(catalog: Dict[str, Dict[str, Any]]) -> Dict[int, str]:
+    """Map BLE scent_id (1–12) to catalog odorant name."""
+    out: Dict[int, str] = {}
+    for name, meta in catalog.items():
+        loc = meta.get("location")
+        if loc is None:
+            continue
+        try:
+            slot = int(loc)
+        except (TypeError, ValueError):
+            continue
+        if 1 <= slot <= 12:
+            out[slot] = name
+    return out

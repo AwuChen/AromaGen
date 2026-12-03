@@ -60,12 +60,13 @@ from .pulse_schedule import (
     expand_to_pulse_sequence,
     pulse_schedule_summary,
 )
-from .smell_context import get_state, update_from_playback
+from .smell_context import get_state, reset_session, update_from_playback
 from .conversation_logger import append_event, new_session_id
 from .example_bank import add_example
 from .interaction_retrieval import append_local_log
 from .cartridge import (
     build_catalog_scents,
+    catalog_name_by_slot,
     check_compatibility_warnings,
     get_cartridge_status,
     load_cartridge_config,
@@ -73,6 +74,7 @@ from .cartridge import (
 )
 from .descriptor_filter import filter_relevant_scents
 from .rag_compose import compose_with_rag_or_llm, rag_compose_stats
+from .study_descriptor_recipes import resolve_descriptor_recipe, resolve_many
 from .image_gen import (
     build_scene_image_prompt,
     get_generated_image_status,
@@ -275,6 +277,7 @@ def health() -> Dict[str, Any]:
         "ble_backend_url": settings.ble_backend_url,
         "ble_backend_reachable": ble_ok,
         "interaction_logging_configured": logging_configured,
+        "pulse_seconds": settings.pulse_seconds,
     }
     if logging_configured and settings.interaction_log_sheet_url:
         payload["interaction_log_sheet_url"] = settings.interaction_log_sheet_url
@@ -282,9 +285,22 @@ def health() -> Dict[str, Any]:
     return payload
 
 
+def _scent_items_from_device_play(
+    sequence: List[DevicePlayItem],
+    catalog: Dict[str, Dict[str, Any]],
+) -> List[ScentItem]:
+    by_slot = catalog_name_by_slot(catalog)
+    items: List[ScentItem] = []
+    for item in sequence:
+        name = by_slot.get(item.scent_id) or f"slot_{item.scent_id}"
+        items.append(ScentItem(scent_name=name, scent_duration=item.duration, ratio=1.0))
+    return items
+
+
 async def _forward_play_scent(item: DevicePlayItem) -> Dict[str, Any]:
     url = f"{settings.ble_backend_url.rstrip('/')}/play_scent"
-    timeout = float(item.duration) + 15.0
+    # /play_scent returns after the BLE write (pacing is client-side for one-at-a-time pilots).
+    timeout = max(15.0, float(item.duration) + 5.0)
     async with httpx.AsyncClient(timeout=timeout) as client:
         resp = await client.post(url, json={"scent_id": item.scent_id, "duration": item.duration})
     if resp.status_code >= 400:
@@ -316,12 +332,44 @@ async def device_play_pulse(
         raise HTTPException(status_code=502, detail=f"BLE backend request failed: {e}")
 
     if session_id and settings.smell_context_enabled:
+        try:
+            _, catalog = _cartridge_context()
+            log_items = _scent_items_from_device_play([item], catalog)
+        except FileNotFoundError:
+            log_items = [
+                ScentItem(scent_name=f"slot_{item.scent_id}", scent_duration=item.duration, ratio=1.0)
+            ]
         state = update_from_playback(
             session_id,
-            [ScentItem(scent_name=f"slot_{item.scent_id}", scent_duration=item.duration, ratio=1.0)],
+            log_items,
             tau_seconds=settings.smell_decay_tau_seconds,
         )
         body = {**body, "smell_context": state.to_prompt_block()}
+    return body
+
+
+@app.post("/device/warmup")
+async def device_warmup() -> Dict[str, Any]:
+    """Pre-connect BLE (Wearable scan) so playback starts without ~10s first-pulse lag."""
+    url = f"{settings.ble_backend_url.rstrip('/')}/warmup"
+    try:
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            resp = await client.post(url)
+    except httpx.ConnectError:
+        raise HTTPException(
+            status_code=503,
+            detail=f"BLE backend not reachable at {settings.ble_backend_url}.",
+        )
+    except httpx.HTTPError as e:
+        raise HTTPException(status_code=502, detail=f"BLE warmup failed: {e}")
+    try:
+        body = resp.json()
+    except ValueError:
+        raise HTTPException(status_code=502, detail="BLE warmup returned non-JSON")
+    if resp.status_code >= 400:
+        raise HTTPException(status_code=resp.status_code, detail=body.get("message") or body)
+    if body.get("status") == "error":
+        raise HTTPException(status_code=502, detail=body.get("message") or "BLE warmup failed")
     return body
 
 
@@ -356,12 +404,21 @@ async def device_play_sequence(
         )
     if resp.status_code >= 400:
         raise HTTPException(status_code=resp.status_code, detail=body.get("message") or body)
+    if body.get("status") == "error":
+        raise HTTPException(
+            status_code=502,
+            detail=body.get("message") or "BLE backend reported playback error",
+        )
 
     if session_id and settings.smell_context_enabled and request.sequence:
-        log_items = [
-            ScentItem(scent_name=f"slot_{item.scent_id}", scent_duration=item.duration, ratio=1.0)
-            for item in request.sequence
-        ]
+        try:
+            _, catalog = _cartridge_context()
+            log_items = _scent_items_from_device_play(request.sequence, catalog)
+        except FileNotFoundError:
+            log_items = [
+                ScentItem(scent_name=f"slot_{item.scent_id}", scent_duration=item.duration, ratio=1.0)
+                for item in request.sequence
+            ]
         state = update_from_playback(
             session_id,
             log_items,
@@ -370,6 +427,12 @@ async def device_play_sequence(
         body = {**body, "smell_context": state.to_prompt_block()}
 
     return body
+
+
+@app.delete("/session/{session_id}/smell_context")
+def session_smell_context_reset(session_id: str) -> Dict[str, Any]:
+    reset_session(session_id)
+    return {"success": True, "session_id": session_id}
 
 
 @app.get("/session/{session_id}/smell_context")
@@ -406,6 +469,25 @@ def playback_expand(request: PlaybackExpandRequest) -> PlaybackExpandResponse:
         playback_meta=meta,
         session_id=session_id,
     )
+
+
+@app.get("/pilot/descriptor_recipe")
+def pilot_descriptor_recipe(target: str = Query(..., min_length=1)) -> Dict[str, Any]:
+    """Study descriptor mix — interaction log best-similarity round, else feedback CSV."""
+    rec = resolve_descriptor_recipe(target)
+    if not rec:
+        raise HTTPException(status_code=404, detail=f"No recipe for descriptor {target!r}")
+    return rec
+
+
+@app.get("/pilot/descriptor_recipes")
+def pilot_descriptor_recipes(
+    targets: str = Query(..., description="Comma-separated study descriptors"),
+) -> Dict[str, Any]:
+    descriptors = [t.strip() for t in targets.split(",") if t.strip()]
+    if not descriptors:
+        raise HTTPException(status_code=422, detail="targets is empty")
+    return resolve_many(descriptors)
 
 
 @app.post("/pilot/ramp/event")

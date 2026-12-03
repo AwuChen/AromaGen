@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """
 DeathScent BLE Backend
 ======================
@@ -61,6 +63,15 @@ WRITE_CHAR_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
 
 _cached_device_address = None
 
+# Single asyncio loop + persistent GATT client so rapid /play_scent calls
+# (KV-cache pilot) don't pay a full connect/scan per pulse like /play_sequence.
+_ble_loop: asyncio.AbstractEventLoop | None = None
+_ble_thread: threading.Thread | None = None
+_ble_ready = threading.Event()
+_ble_play_lock: asyncio.Lock | None = None
+_persistent_client: BleakClient | None = None
+_persistent_address: str | None = None
+
 # ---------------------------------------------------------------------------
 # Sync configuration
 # ---------------------------------------------------------------------------
@@ -84,7 +95,12 @@ _sync_state = {
 # BLE helpers
 # ---------------------------------------------------------------------------
 
-async def find_device_by_name(keyword: str = DEVICE_NAME_KEYWORD, timeout: float = 10.0):
+async def find_device_by_name(
+    keyword: str = DEVICE_NAME_KEYWORD,
+    timeout: float = 10.0,
+    *,
+    verify_cache: bool = False,
+):
     global _cached_device_address
 
     # If a specific device address is pinned via env var, use it directly.
@@ -92,7 +108,12 @@ async def find_device_by_name(keyword: str = DEVICE_NAME_KEYWORD, timeout: float
         log.info("Using pinned device address: %s", DEVICE_ADDRESS_OVERRIDE)
         return DEVICE_ADDRESS_OVERRIDE
 
-    if _cached_device_address:
+    # Rapid pulse playback reuses a persistent client; probing cache with a
+    # second BleakClient every request adds multi-second gaps on macOS.
+    if _cached_device_address and not verify_cache:
+        return _cached_device_address
+
+    if _cached_device_address and verify_cache:
         try:
             log.info("Checking cached device: %s", _cached_device_address)
             async with BleakClient(_cached_device_address, timeout=5.0) as client:
@@ -143,20 +164,118 @@ def build_scent_command(scent_id: int, duration_sec: float) -> bytes:
     return start + body + crc_bytes + end
 
 
-async def play_scent_ble(scent_id: int, duration: int):
+def _start_ble_io_thread() -> asyncio.AbstractEventLoop:
+    global _ble_loop, _ble_thread, _ble_play_lock
+
+    if _ble_loop is not None:
+        return _ble_loop
+
+    def _runner() -> None:
+        global _ble_loop, _ble_play_lock
+        _ble_loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(_ble_loop)
+        _ble_play_lock = asyncio.Lock()
+        _ble_ready.set()
+        _ble_loop.run_forever()
+
+    _ble_thread = threading.Thread(target=_runner, daemon=True, name="ble-io")
+    _ble_thread.start()
+    if not _ble_ready.wait(timeout=10.0):
+        raise RuntimeError("BLE I/O thread failed to start")
+    assert _ble_loop is not None
+    return _ble_loop
+
+
+def run_on_ble_loop(coro, timeout: float = 180.0):
+    loop = _start_ble_io_thread()
+    future = asyncio.run_coroutine_threadsafe(coro, loop)
+    return future.result(timeout=timeout)
+
+
+def _drop_persistent_client() -> None:
+    global _persistent_client, _persistent_address
+    _persistent_client = None
+    _persistent_address = None
+
+
+async def _ensure_persistent_client() -> BleakClient | None:
+    global _persistent_client, _persistent_address, _cached_device_address
+
+    if _persistent_client is not None:
+        try:
+            if _persistent_client.is_connected:
+                return _persistent_client
+        except Exception:
+            _drop_persistent_client()
+
+    address = DEVICE_ADDRESS_OVERRIDE or _cached_device_address
+    if not address:
+        address = await find_device_by_name()
+    if not address:
+        return None
+
+    if _persistent_client is not None:
+        try:
+            if _persistent_client.is_connected:
+                await _persistent_client.disconnect()
+        except Exception as e:
+            log.warning("Disconnect before reconnect: %s", e)
+        _drop_persistent_client()
+
+    client = BleakClient(address)
     try:
-        device_address = await find_device_by_name()
-        if not device_address:
-            return {"status": "error", "message": f"Device with '{DEVICE_NAME_KEYWORD}' in name not found."}
+        await client.connect()
+    except Exception as e:
+        log.warning("BLE connect to %s failed (%s); rescanning", address, e)
+        _cached_device_address = None
+        address = await find_device_by_name()
+        if not address:
+            return None
+        client = BleakClient(address)
+        await client.connect()
 
-        async with BleakClient(device_address) as client:
-            await client.connect()
-            if not client.is_connected:
-                return {"status": "error", "message": "Failed to connect to device"}
+    if not client.is_connected:
+        return None
 
-            cmd_bytes = build_scent_command(scent_id, duration)
-            log.info("Sending scent %d for %gs  cmd=%s", scent_id, duration, cmd_bytes.hex().upper())
-            await client.write_gatt_char(WRITE_CHAR_UUID, cmd_bytes)
+    _persistent_client = client
+    _persistent_address = address
+    _cached_device_address = address
+    return client
+
+
+async def _play_one_pulse_on_client(
+    client: BleakClient,
+    scent_id: int,
+    duration: float,
+    *,
+    pace_after: bool,
+) -> None:
+    """Write one hardware pulse. pace_after=True only for in-process /play_sequence trains."""
+    duration_f = float(duration)
+    cmd_bytes = build_scent_command(scent_id, duration_f)
+    log.info("Sending scent %d for %gs  cmd=%s", scent_id, duration_f, cmd_bytes.hex().upper())
+    await client.write_gatt_char(WRITE_CHAR_UUID, cmd_bytes)
+    if pace_after:
+        await asyncio.sleep(duration_f)
+
+
+async def play_scent_ble(scent_id: int, duration: float):
+    not_found = f"Device with '{DEVICE_NAME_KEYWORD}' in name not found."
+    try:
+        assert _ble_play_lock is not None
+        async with _ble_play_lock:
+            client = await _ensure_persistent_client()
+            if not client:
+                return {"status": "error", "message": not_found}
+
+            try:
+                # Browser-paced pilots call /play_scent one pulse at a time; sleeping here
+                # stacks HTTP RTT on top of pulse_seconds and feels ~2x too slow.
+                await _play_one_pulse_on_client(client, scent_id, duration, pace_after=False)
+            except Exception:
+                _drop_persistent_client()
+                raise
+
             log.info("Scent %d sent successfully", scent_id)
             return {"status": "success", "message": f"Scent {scent_id} sent for {duration} seconds"}
 
@@ -166,27 +285,23 @@ async def play_scent_ble(scent_id: int, duration: int):
 
 
 async def play_sequence_ble(sequence: list):
+    not_found = f"Device with '{DEVICE_NAME_KEYWORD}' in name not found."
     try:
-        device_address = await find_device_by_name()
-        if not device_address:
-            return {"status": "error", "message": f"Device with '{DEVICE_NAME_KEYWORD}' in name not found."}
-
-        async with BleakClient(device_address) as client:
-            await client.connect()
-            if not client.is_connected:
-                return {"status": "error", "message": "Failed to connect to device"}
+        assert _ble_play_lock is not None
+        async with _ble_play_lock:
+            client = await _ensure_persistent_client()
+            if not client:
+                return {"status": "error", "message": not_found}
 
             log.info("Playing sequence of %d scents", len(sequence))
             for item in sequence:
                 scent_id = item.get("scent_id", item.get("id", 1))
                 duration = item.get("duration", 5)
                 try:
-                    cmd_bytes = build_scent_command(scent_id, duration)
-                    log.info("Sending scent %d for %gs", scent_id, duration)
-                    await client.write_gatt_char(WRITE_CHAR_UUID, cmd_bytes)
-                    await asyncio.sleep(duration)
+                    await _play_one_pulse_on_client(client, scent_id, duration, pace_after=True)
                 except Exception as e:
                     log.error("Error sending scent %d: %s", scent_id, e)
+                    _drop_persistent_client()
                     continue
 
             return {"status": "success", "message": "Sequence completed"}
@@ -253,7 +368,7 @@ async def _ws_recv_loop(ws):
                 log.info("Sync ← play_sequence (%d scents) – playing on local device", len(sequence))
                 # Spawn a fresh thread so BLE doesn't block the WS connection
                 t = threading.Thread(
-                    target=lambda seq=sequence: asyncio.run(play_sequence_ble(seq)),
+                    target=lambda seq=sequence: run_on_ble_loop(play_sequence_ble(seq)),
                     daemon=True,
                     name="sync-ble-player",
                 )
@@ -264,7 +379,7 @@ async def _ws_recv_loop(ws):
                 duration = data.get("duration", 5)
                 log.info("Sync ← play_scent id=%d dur=%d – playing on local device", scent_id, duration)
                 t = threading.Thread(
-                    target=lambda sid=scent_id, dur=duration: asyncio.run(play_scent_ble(sid, dur)),
+                    target=lambda sid=scent_id, dur=duration: run_on_ble_loop(play_scent_ble(sid, dur)),
                     daemon=True,
                     name="sync-ble-player",
                 )
@@ -328,6 +443,9 @@ if SYNC_SERVER_URL:
 else:
     log.info("SYNC_SERVER_URL not set – running in standalone mode (no sync)")
 
+_start_ble_io_thread()
+log.info("BLE I/O thread started (persistent connection for rapid pulses)")
+
 
 # ---------------------------------------------------------------------------
 # Flask routes
@@ -346,7 +464,7 @@ def play_scent():
             return jsonify({"status": "error", "message": "Invalid duration. Must be greater than 0 and at most 60 seconds"}), 400
 
         # Play locally
-        result = asyncio.run(play_scent_ble(scent_id, duration))
+        result = run_on_ble_loop(play_scent_ble(scent_id, duration))
 
         # Broadcast to remote device(s) via sync server
         _enqueue_sync("play_scent", {"scent_id": scent_id, "duration": duration})
@@ -381,7 +499,7 @@ def play_sequence():
         _enqueue_sync("play_sequence", {"sequence": sequence})
 
         # Play locally
-        result = asyncio.run(play_sequence_ble(sequence))
+        result = run_on_ble_loop(play_sequence_ble(sequence))
 
         return jsonify(result)
 
@@ -415,6 +533,24 @@ def health():
     return jsonify({"status": "ok", "message": "Backend is running"})
 
 
+@app.route("/warmup", methods=["POST"])
+def warmup():
+    """Scan/connect once so the first /play_sequence pulse is not delayed ~10s."""
+    try:
+        client = run_on_ble_loop(_ensure_persistent_client())
+        if client is None:
+            return jsonify(
+                {
+                    "status": "error",
+                    "message": f"Device with '{DEVICE_NAME_KEYWORD}' in name not found.",
+                }
+            )
+        return jsonify({"status": "success", "message": "BLE link ready"})
+    except Exception as e:
+        log.error("Warmup failed: %s", e)
+        return jsonify({"status": "error", "message": str(e)})
+
+
 @app.route("/")
 def index():
     return send_from_directory(".", "frontend.html")
@@ -427,7 +563,7 @@ def index():
 async def test_ble_connection():
     try:
         log.info("Searching for device with '%s' in name…", DEVICE_NAME_KEYWORD)
-        device_address = await find_device_by_name()
+        device_address = await find_device_by_name(verify_cache=True)
 
         if not device_address:
             return {

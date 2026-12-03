@@ -6,7 +6,7 @@ body {
 }
 
 .panel {
-  max-width: 42rem;
+  max-width: 48rem;
   margin: 2rem auto;
   padding: 1.5rem;
 }
@@ -38,10 +38,28 @@ h1 {
   color: #ff8787;
 }
 
-.hint {
-  font-size: 0.875rem;
+.tier-field {
+  border: 1px solid #3c4043;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.tier-field legend {
+  padding: 0 0.35rem;
+  font-size: 0.8rem;
   color: #9aa0a6;
-  line-height: 1.45;
+}
+
+.tier-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  font-size: 0.875rem;
+}
+
+.hidden {
+  display: none !important;
 }
 
 label {
@@ -96,6 +114,16 @@ button.accent {
   font-size: 0.875rem;
 }
 
+.stats-full {
+  grid-column: 1 / -1;
+}
+
+.linger {
+  font-size: 0.7rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .stats dt {
   color: #9aa0a6;
 }
@@ -105,12 +133,103 @@ button.accent {
   font-family: ui-monospace, monospace;
 }
 
-.log {
-  margin-top: 1rem;
-  padding: 0.75rem;
+.tier-compare {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #3c4043;
+}
+
+.tier-compare-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.tier-compare h2 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.tier-compare-note {
+  font-size: 0.75rem;
+  color: #ffffff;
+  margin: 0 0 0.65rem;
+  line-height: 1.35;
+}
+
+.tier-compare-reset {
+  font-size: 0.75rem;
+  padding: 0.35rem 0.6rem;
+}
+
+.chart-legend {
+  font-size: 0.75rem;
+  color: #ffffff;
+  margin-bottom: 0.75rem;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 2px;
+  margin-right: 0.25rem;
+  vertical-align: middle;
+}
+
+.legend-a {
+  background: #4dabf7;
+}
+
+.legend-b {
+  background: #fa5252;
+}
+
+.tier-chart-host {
+  width: 100%;
   background: #1a1d23;
   border-radius: 8px;
-  font-size: 0.75rem;
-  max-height: 14rem;
-  overflow: auto;
+  padding: 0.5rem 0.25rem 0.25rem;
 }
+
+.tier-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 240px;
+}
+
+.tier-chart-svg .chart-axis {
+  fill: #ffffff;
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+}
+
+.tier-chart-svg .chart-bar-num {
+  fill: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: ui-monospace, monospace;
+}
+
+.tier-chart-svg .chart-bar-tag {
+  fill: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  font-family: system-ui, sans-serif;
+}
+
+.tier-chart-svg .chart-tier-label {
+  fill: #ffffff;
+  font-size: 11px;
+  font-weight: 500;
+  font-family: system-ui, sans-serif;
+}
+

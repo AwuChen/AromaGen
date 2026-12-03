@@ -292,6 +292,7 @@ def expand_accent_ramp(
         "final_accent_fraction": spec.final_accent_fraction,
         "ramp_start_pulse": ramp_start,
         "accent_fraction_by_pulse": accent_fraction_by_pulse,
+        "pulse_seconds": pulse_seconds,
     }
     return expanded, meta_dict
 

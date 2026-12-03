@@ -21,6 +21,9 @@ check "Simplex UI path" "http://127.0.0.1:8080/simplex/index.html" || true
 check "Ramp pilot path" "http://127.0.0.1:8080/ramp_demo/index.html" || true
 
 echo ""
+if ! curl -sf -m 2 "http://127.0.0.1:5001/health" >/dev/null; then
+  echo "Fix BLE: ./scripts/ensure_ble_backend.sh   (or ./scripts/ensure_demo_stack.sh)"
+fi
 if ! curl -sf -m 2 "http://127.0.0.1:8080/simplex/index.html" >/dev/null; then
   echo "Fix UI: ./kill_all.sh then ./scripts/start_demo_hub.sh (must serve aromagen/ui, not ui/demo)"
 fi

@@ -25,28 +25,27 @@ if [ -z "$OPENAI_API_KEY" ]; then
     read -p "Press Enter to continue anyway or Ctrl+C to exit..."
 fi
 
-echo "🚀 Launching BLE + agents in Terminal tabs; demo hub starts here (reliable :8080)..."
-echo "   Keep BLE/AI tabs open. If :8000 dies, rerun ./restart_ai_backend.sh"
+echo "🚀 Starting BLE + AI + UI (background; optional Terminal tabs for live logs)..."
 echo ""
 
-osascript <<EOF
-tell application "Terminal"
-    activate
-    do script "cd '$ROOT' && echo '🔵 BLE Backend (Port 5001)' && ./start_ble_backend.sh"
-    delay 1
-    tell application "System Events" to keystroke "t" using command down
-    delay 0.5
-    do script "cd '$ROOT' && echo '🟢 AI Backend (Port 8000)' && ./restart_ai_backend.sh" in front window
-end tell
-EOF
-
-sleep 1
-bash "$ROOT/scripts/ensure_demo_hub.sh" || {
+bash "$ROOT/scripts/ensure_demo_stack.sh" || {
   echo ""
-  echo "⚠️  Hub auto-start failed. In another terminal run:"
-  echo "   ./scripts/start_demo_hub.sh"
+  echo "⚠️  Stack incomplete. Try: ./kill_all.sh && ./scripts/ensure_demo_stack.sh"
   echo ""
 }
+
+if [ "${AROMAGEN_OPEN_TERMINAL_LOGS:-1}" = "1" ]; then
+  osascript <<EOF 2>/dev/null || true
+tell application "Terminal"
+    activate
+    do script "cd '$ROOT' && echo '🔵 BLE log tail' && tail -f '${TMPDIR:-/tmp}/aromagen-ble-backend.log'"
+    delay 0.5
+    tell application "System Events" to keystroke "t" using command down
+    delay 0.3
+    do script "cd '$ROOT' && echo '🟢 AI log tail' && tail -f '${TMPDIR:-/tmp}/aromagen-ai-backend.log'" in front window
+end tell
+EOF
+fi
 
 echo ""
 echo "  🔵 BLE:        http://localhost:5001"

@@ -3,49 +3,72 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AromaGen — Ramp pilot</title>
+  <title>AromaGen — KV-cache pilot</title>
   <link rel="stylesheet" href="/shared/demo-nav.css">
   <link rel="stylesheet" href="ramp_demo.css">
   <script src="/shared/demo-nav.js" defer></script>
 </head>
 <body>
   <main class="panel">
-    <h1>Track 1 — time to Lavender</h1>
-    <p id="backendStatus" class="status warn">Checking AI backend…</p>
-    <p class="hint">
-      Static UI is <code>:8083</code> only. <strong>Start trial</strong> needs AI agents on
-      <code>:8000</code> (<code>./restart_ai_backend.sh</code> or <code>./start_all.sh</code>).
-      Pulses need BLE on <code>:5001</code> (<code>./start_ble_backend.sh</code>).
-    </p>
+    <h1>KV-cache pilot</h1>
+    <p id="backendStatus" class="status warn">Checking…</p>
+
+    <fieldset class="tier-field">
+      <legend>Tier</legend>
+      <div class="tier-radios">
+        <label><input type="radio" name="navTier" value="intra" checked /> Intra</label>
+        <label><input type="radio" name="navTier" value="adjacent" /> Adjacent</label>
+        <label><input type="radio" name="navTier" value="distant" /> Distant</label>
+      </div>
+    </fieldset>
 
     <label>
       Stimulus preset
-      <select id="presetSelect">
-        <option value="floral">Medium — floral base → Lavender ramp</option>
-        <option value="noise">Hard — noise base → Lavender ramp</option>
-      </select>
+      <select id="presetSelect"></select>
     </label>
 
-    <div class="row">
-      <button type="button" id="startBtn" class="primary">Start trial (hold / wait)</button>
-      <button type="button" id="triggerBtn" class="accent" disabled>Smell Lavender now</button>
-      <button type="button" id="recognizeBtn" disabled>Recognize Lavender</button>
+    <div class="row intra-only" id="intraControls">
+      <button type="button" id="startBtn" class="primary">Start trial</button>
+      <button type="button" id="triggerBtn" class="accent" disabled>Start accent ramp</button>
+      <button type="button" id="recognizeBtn" disabled>Recognize target</button>
       <button type="button" id="stopBtn" disabled>Stop</button>
+    </div>
+
+    <div class="row expand-only hidden" id="expandControls">
+      <button type="button" id="startExpandBtn" class="primary">Play A→B sequence</button>
+      <button type="button" id="recognizeABtn" disabled>Recognize smell A</button>
+      <button type="button" id="recognizeBBtn" disabled>Recognize smell B</button>
+      <button type="button" id="stopExpandBtn" disabled>Stop</button>
     </div>
 
     <dl class="stats">
       <div><dt>Phase</dt><dd id="phaseLabel">idle</dd></div>
-      <div><dt>Pulse</dt><dd id="pulseLabel">—</dd></div>
       <div><dt>Elapsed</dt><dd id="elapsedLabel">—</dd></div>
-      <div><dt>Target accent fraction</dt><dd id="fracLabel">—</dd></div>
-      <div><dt>Session</dt><dd id="sessionLabel">—</dd></div>
+      <div class="intra-only"><dt>Target accent fraction</dt><dd id="fracLabel">—</dd></div>
+      <div class="expand-only hidden"><dt>Target mix</dt><dd id="targetMixLabel" class="linger">—</dd></div>
+      <div class="expand-only hidden"><dt>Pulse now</dt><dd id="pulseNowLabel">—</dd></div>
+      <div class="expand-only hidden stats-full"><dt>Δ toward B</dt><dd id="recipeDeltaLabel" class="linger">—</dd></div>
+      <div class="stats-full"><dt>Linger</dt><dd id="lingerLabel" class="linger">—</dd></div>
     </dl>
 
-    <pre id="eventLog" class="log" aria-live="polite"></pre>
+    <section class="tier-compare" id="tierCompareSection" aria-labelledby="tierCompareHeading">
+      <div class="tier-compare-head">
+        <h2 id="tierCompareHeading">Recognition time by tier</h2>
+        <button type="button" id="tierCompareReset" class="tier-compare-reset">Reset data</button>
+      </div>
+      <p class="tier-compare-note">Mean seconds from first pulse to Recognize A / B · saved in this browser</p>
+      <div class="chart-legend">
+        <span class="legend-swatch legend-a"></span> Smell A
+        <span class="legend-swatch legend-b"></span> Smell B
+      </div>
+      <div id="tierChart" class="tier-chart-host"></div>
+    </section>
   </main>
   <script>
     window.AROMAGEN_API_BASE = window.AROMAGEN_API_BASE || 'http://127.0.0.1:8000';
   </script>
-  <script src="ramp_demo.js"></script>
+  <script src="kv_presets.js"></script>
+  <script src="pilot_tier_compare.js?v=2"></script>
+  <script src="ramp_demo.js?v=20"></script>
 </body>
 </html>

@@ -1,0 +1,1256 @@
+{
+  "source_csv": "data_analysis_users/AromaGen Final User Study - Master Data - feedback (1).csv",
+  "policy": "Per participant-trial block, highest similarity_rating round with composition; then global max per descriptor.",
+  "recipes": {
+    "Almond oil shampoo": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.35
+        },
+        {
+          "scent_name": "Benz Sal",
+          "scent_duration": 1.0,
+          "ratio": 0.28
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.37
+        }
+      ]
+    },
+    "Aloe vera": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Orange + Lemon",
+          "scent_duration": 1.0,
+          "ratio": 0.2
+        },
+        {
+          "scent_name": "Cognac",
+          "scent_duration": 1.0,
+          "ratio": 0.05
+        },
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "scent_duration": 1.0,
+          "ratio": 0.42
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.1
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.23
+        }
+      ]
+    },
+    "Apple pie": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "ratio": 0.9,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
+          "ratio": 0.05,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Sandalwood",
+          "ratio": 0.05,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "Bacon": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Vinegar",
+          "scent_duration": 1.0,
+          "ratio": 0.18
+        },
+        {
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
+          "scent_duration": 1.0,
+          "ratio": 0.28
+        },
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "scent_duration": 1.0,
+          "ratio": 0.25
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.18
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.11
+        }
+      ]
+    },
+    "Basil": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Lavender + Rose",
+          "ratio": 0.65,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Benz Sal",
+          "ratio": 0.2,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "ratio": 0.1,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Eucalyptus",
+          "ratio": 0.05,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "Black pepper": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Cognac",
+          "ratio": 0.6,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Eucalyptus",
+          "ratio": 0.25,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
+          "ratio": 0.15,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "Blue cheese": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Isovaleric acid",
+          "scent_duration": 1.0,
+          "ratio": 0.62
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.38
+        }
+      ]
+    },
+    "Canned sardines": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 4,
+      "scent_sequence": [
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "scent_duration": 1.0,
+          "ratio": 0.48
+        },
+        {
+          "scent_name": "Isovaleric acid",
+          "scent_duration": 1.0,
+          "ratio": 0.22
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.3
+        }
+      ]
+    },
+    "Cinnamon roll": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 5,
+      "scent_sequence": [
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "ratio": 0.6,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "ratio": 0.4,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "Coke": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 5,
+      "scent_sequence": [
+        {
+          "scent_name": "Orange + Lemon",
+          "scent_duration": 1.0,
+          "ratio": 0.5
+        },
+        {
+          "scent_name": "Vinegar",
+          "scent_duration": 1.0,
+          "ratio": 0.1
+        },
+        {
+          "scent_name": "Cognac",
+          "scent_duration": 1.0,
+          "ratio": 0.1
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.22
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.08
+        }
+      ]
+    },
+    "Cucumber": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 5,
+      "scent_sequence": [
+        {
+          "scent_name": "Eucalyptus",
+          "scent_duration": 1.0,
+          "ratio": 0.58
+        },
+        {
+          "scent_name": "Orange + Lemon",
+          "scent_duration": 1.0,
+          "ratio": 0.1
+        },
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "scent_duration": 1.0,
+          "ratio": 0.32
+        }
+      ]
+    },
+    "Fries with ranch sauce": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "scent_duration": 1.0,
+          "ratio": 0.4
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.25
+        },
+        {
+          "scent_name": "Vinegar",
+          "scent_duration": 1.0,
+          "ratio": 0.25
+        },
+        {
+          "scent_name": "Cognac",
+          "scent_duration": 1.0,
+          "ratio": 0.1
+        }
+      ]
+    },
+    "Garlic": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 5,
+      "scent_sequence": [
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.1
+        },
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "scent_duration": 1.0,
+          "ratio": 0.57
+        },
+        {
+          "scent_name": "Isovaleric acid",
+          "scent_duration": 1.0,
+          "ratio": 0.05
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.28
+        }
+      ]
+    },
+    "Ginger": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 5,
+      "scent_sequence": [
+        {
+          "scent_name": "Cognac",
+          "scent_duration": 1.0,
+          "ratio": 0.1
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.55
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.35
+        }
+      ]
+    },
+    "Greek yogurt": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 4,
+      "scent_sequence": [
+        {
+          "scent_name": "Vinegar",
+          "scent_duration": 1.0,
+          "ratio": 0.03
+        },
+        {
+          "scent_name": "Benz Sal",
+          "scent_duration": 1.0,
+          "ratio": 0.17
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.38
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.42
+        }
+      ]
+    },
+    "Hand sanitizer": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Cognac",
+          "scent_duration": 1.0,
+          "ratio": 0.7
+        },
+        {
+          "scent_name": "Orange + Lemon",
+          "scent_duration": 1.0,
+          "ratio": 0.06
+        },
+        {
+          "scent_name": "Benz Sal",
+          "scent_duration": 1.0,
+          "ratio": 0.19
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.05
+        }
+      ]
+    },
+    "Hot dog with hot sauce": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Vinegar",
+          "scent_duration": 1.0,
+          "ratio": 0.1
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.15
+        },
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "scent_duration": 1.0,
+          "ratio": 0.5
+        },
+        {
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
+          "scent_duration": 1.0,
+          "ratio": 0.25
+        }
+      ]
+    },
+    "Incense": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.16
+        },
+        {
+          "scent_name": "Benz Sal",
+          "scent_duration": 1.0,
+          "ratio": 0.31
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.53
+        }
+      ]
+    },
+    "Lavender": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Lavender + Rose",
+          "ratio": 0.95,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Benz Sal",
+          "ratio": 0.05,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "Lavender nail polish remover": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "vinegar",
+          "scent_duration": 1.0,
+          "ratio": 0.6
+        },
+        {
+          "scent_name": "cognac",
+          "scent_duration": 1.0,
+          "ratio": 0.3
+        },
+        {
+          "scent_name": "lavender",
+          "scent_duration": 1.0,
+          "ratio": 0.1
+        }
+      ]
+    },
+    "Lemonade": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Orange + Lemon",
+          "scent_duration": 1.0,
+          "ratio": 0.55
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.45
+        }
+      ]
+    },
+    "Lime soda (Sprite)": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Orange + Lemon",
+          "scent_duration": 1.0,
+          "ratio": 0.87
+        },
+        {
+          "scent_name": "Vinegar",
+          "scent_duration": 1.0,
+          "ratio": 0.05
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.08
+        }
+      ]
+    },
+    "Mint Fluoride mouthwash": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Orange + Lemon",
+          "ratio": 0.35,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Vinegar",
+          "ratio": 0.35,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Eucalyptus",
+          "ratio": 0.15,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Isovaleric acid",
+          "ratio": 0.15,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "Mint chewing gum": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Eucalyptus",
+          "scent_duration": 1.0,
+          "ratio": 0.48
+        },
+        {
+          "scent_name": "Benz Sal",
+          "scent_duration": 1.0,
+          "ratio": 0.3
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.22
+        }
+      ]
+    },
+    "Mint fluoride toothpaste": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Eucalyptus",
+          "scent_duration": 1.0,
+          "ratio": 0.45
+        },
+        {
+          "scent_name": "Benz Sal",
+          "scent_duration": 1.0,
+          "ratio": 0.35
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.2
+        }
+      ]
+    },
+    "Nacho with sour cream": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "vinegar",
+          "scent_duration": 1.0,
+          "ratio": 0.4
+        },
+        {
+          "scent_name": "clove bud",
+          "scent_duration": 1.0,
+          "ratio": 0.2
+        },
+        {
+          "scent_name": "birch tar oil",
+          "scent_duration": 1.0,
+          "ratio": 0.4
+        }
+      ]
+    },
+    "Natto beans": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "seaweed accord",
+          "scent_duration": 1.0,
+          "ratio": 0.7126436781609196
+        },
+        {
+          "scent_name": "isovaleric acid",
+          "scent_duration": 1.0,
+          "ratio": 0.28735632183908044
+        }
+      ]
+    },
+    "Orange": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Orange + Lemon",
+          "scent_duration": 1.0,
+          "ratio": 1.0
+        }
+      ]
+    },
+    "Parmesan cheese": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "scent_duration": 1.0,
+          "ratio": 0.47
+        },
+        {
+          "scent_name": "Isovaleric acid",
+          "scent_duration": 1.0,
+          "ratio": 0.08
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.45
+        }
+      ]
+    },
+    "Peppermint tea": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Eucalyptus",
+          "scent_duration": 1.0,
+          "ratio": 0.58
+        },
+        {
+          "scent_name": "Lavender + Rose",
+          "scent_duration": 1.0,
+          "ratio": 0.24
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.18
+        }
+      ]
+    },
+    "Pickled cucumber": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "ratio": 0.6,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Orange + Lemon",
+          "ratio": 0.4,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "Salty popcorn": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Isovaleric acid",
+          "scent_duration": 1.0,
+          "ratio": 0.06
+        },
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "scent_duration": 1.0,
+          "ratio": 0.56
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.1
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.28
+        }
+      ]
+    },
+    "Seasoned pull pork in barbeque sauce": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Orange + Lemon",
+          "scent_duration": 1.0,
+          "ratio": 0.06
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.12
+        },
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "scent_duration": 1.0,
+          "ratio": 0.52
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.04
+        },
+        {
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
+          "scent_duration": 1.0,
+          "ratio": 0.26
+        }
+      ]
+    },
+    "Soy sauce": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Vinegar",
+          "scent_duration": 1.0,
+          "ratio": 0.33
+        },
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "scent_duration": 1.0,
+          "ratio": 0.54
+        },
+        {
+          "scent_name": "Isovaleric acid",
+          "scent_duration": 1.0,
+          "ratio": 0.09
+        },
+        {
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
+          "scent_duration": 1.0,
+          "ratio": 0.04
+        }
+      ]
+    },
+    "Sticky tofu with chilli": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "ratio": 0.4,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "ratio": 0.25,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Cognac",
+          "ratio": 0.2,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Isovaleric acid",
+          "ratio": 0.15,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "Sweet popcorn": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 4,
+      "scent_sequence": [
+        {
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
+          "scent_duration": 1.0,
+          "ratio": 0.07
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.25
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.68
+        }
+      ]
+    },
+    "Tequila": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Vinegar",
+          "ratio": 0.35000000000000003,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Orange + Lemon",
+          "ratio": 0.30000000000000004,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Cognac",
+          "ratio": 0.20000000000000004,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "ratio": 0.15000000000000002,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "Vanilla ice cream": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 2,
+      "scent_sequence": [
+        {
+          "scent_name": "vanilla",
+          "scent_duration": 1.0,
+          "ratio": 0.6
+        },
+        {
+          "scent_name": "benz sal",
+          "scent_duration": 1.0,
+          "ratio": 0.25
+        },
+        {
+          "scent_name": "cognac",
+          "scent_duration": 1.0,
+          "ratio": 0.15
+        }
+      ]
+    },
+    "Whiskey": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Cognac",
+          "scent_duration": 1.0,
+          "ratio": 0.5
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.18
+        },
+        {
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
+          "scent_duration": 1.0,
+          "ratio": 0.32
+        }
+      ]
+    },
+    "Whiskey and oak candle": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Cognac",
+          "scent_duration": 1.0,
+          "ratio": 0.25
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.15
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.6
+        }
+      ]
+    },
+    "barbeque ribs": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "clove bud",
+          "scent_duration": 1.0,
+          "ratio": 0.4
+        },
+        {
+          "scent_name": "sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.4
+        },
+        {
+          "scent_name": "vanilla",
+          "scent_duration": 1.0,
+          "ratio": 0.2
+        }
+      ]
+    },
+    "birch": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Eucalyptus",
+          "scent_duration": 1.0,
+          "ratio": 0.55
+        },
+        {
+          "scent_name": "Orange + Lemon",
+          "scent_duration": 1.0,
+          "ratio": 0.25
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.2
+        }
+      ]
+    },
+    "chai tea": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.6
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.2
+        },
+        {
+          "scent_name": "Lavender + Rose",
+          "scent_duration": 1.0,
+          "ratio": 0.2
+        }
+      ]
+    },
+    "chocolate and marshmallow pop tarts": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 5,
+      "scent_sequence": [
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.04
+        },
+        {
+          "scent_name": "Benz Sal",
+          "scent_duration": 1.0,
+          "ratio": 0.16
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.8
+        }
+      ]
+    },
+    "chocolate and marshmallow-flavored pop tarts": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 1,
+      "scent_sequence": [
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "ratio": 0.25,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Sandalwood",
+          "ratio": 0.2,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Eucalyptus",
+          "ratio": 0.15,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Lavender + Rose",
+          "ratio": 0.15,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Isovaleric acid",
+          "ratio": 0.1,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
+          "ratio": 0.05,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "ratio": 0.05,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "ratio": 0.05,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "coffee beans": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 5,
+      "scent_sequence": [
+        {
+          "scent_name": "Orange + Lemon",
+          "scent_duration": 1.0,
+          "ratio": 0.05
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.6
+        },
+        {
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
+          "scent_duration": 1.0,
+          "ratio": 0.1
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.25
+        }
+      ]
+    },
+    "dark chocolate": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 5,
+      "scent_sequence": [
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.3
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.7
+        }
+      ]
+    },
+    "durian": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "orange",
+          "scent_duration": 1.0,
+          "ratio": 0.6
+        },
+        {
+          "scent_name": "isovaleric acid",
+          "scent_duration": 1.0,
+          "ratio": 0.3
+        },
+        {
+          "scent_name": "cognac",
+          "scent_duration": 1.0,
+          "ratio": 0.1
+        }
+      ]
+    },
+    "jasmine tea": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Benz Sal",
+          "ratio": 0.45,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "ratio": 0.4,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Eucalyptus",
+          "ratio": 0.15,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "korean barbeque beef patty": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
+          "scent_duration": 1.0,
+          "ratio": 0.14
+        },
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "scent_duration": 1.0,
+          "ratio": 0.3
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.12
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "scent_duration": 1.0,
+          "ratio": 0.27
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.17
+        }
+      ]
+    },
+    "korean bbq beef patty": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 1,
+      "scent_sequence": [
+        {
+          "scent_name": "Isovaleric acid",
+          "ratio": 0.45,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Seaweed + Fenugreek + Garlic",
+          "ratio": 0.2,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Birch tar oil + Coffee + Clove Bud",
+          "ratio": 0.15,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "ratio": 0.15,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "ratio": 0.05,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "mango": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 5,
+      "scent_sequence": [
+        {
+          "scent_name": "Cognac",
+          "ratio": 0.4,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Vanilla Sugar + Almond Extract",
+          "ratio": 0.4,
+          "scent_duration": 1.0
+        },
+        {
+          "scent_name": "Orange + Lemon",
+          "ratio": 0.2,
+          "scent_duration": 1.0
+        }
+      ]
+    },
+    "patchouli": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 7,
+      "scent_sequence": [
+        {
+          "scent_name": "Clove Bud + Cumin",
+          "scent_duration": 1.0,
+          "ratio": 0.3
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.7
+        }
+      ]
+    },
+    "peony and rose oil shampoo": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 6,
+      "scent_sequence": [
+        {
+          "scent_name": "Orange + Lemon",
+          "scent_duration": 1.0,
+          "ratio": 0.18
+        },
+        {
+          "scent_name": "Lavender + Rose",
+          "scent_duration": 1.0,
+          "ratio": 0.62
+        },
+        {
+          "scent_name": "Benz Sal",
+          "scent_duration": 1.0,
+          "ratio": 0.2
+        }
+      ]
+    },
+    "rose": {
+      "source": "study_feedback_global_best",
+      "best_similarity": 5,
+      "scent_sequence": [
+        {
+          "scent_name": "Orange + Lemon",
+          "scent_duration": 1.0,
+          "ratio": 0.4
+        },
+        {
+          "scent_name": "Lavender + Rose",
+          "scent_duration": 1.0,
+          "ratio": 0.3
+        },
+        {
+          "scent_name": "Sandalwood",
+          "scent_duration": 1.0,
+          "ratio": 0.3
+        }
+      ]
+    }
+  }
+}
