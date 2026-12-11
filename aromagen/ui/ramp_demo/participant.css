@@ -1,0 +1,146 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  background: #0f1115;
+  color: #e8eaed;
+  min-height: 100vh;
+}
+
+.participant-panel {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+  text-align: center;
+}
+
+.participant-panel h1 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.participant-hint {
+  color: #9aa0a6;
+  font-size: 0.9rem;
+  margin: 0 0 1.5rem;
+  line-height: 1.4;
+}
+
+.timer {
+  font-size: 3.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin: 0.5rem 0 1.5rem;
+  letter-spacing: 0.02em;
+}
+
+.timer.idle {
+  color: #5f6368;
+  font-size: 2rem;
+}
+
+.phase-label {
+  font-size: 1rem;
+  color: #8ce99a;
+  margin-bottom: 0.75rem;
+  min-height: 1.25rem;
+}
+
+.btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+button.participant-btn {
+  font-size: 1.125rem;
+  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+button.recognize-btn {
+  background: #4c6ef5;
+  color: #fff;
+}
+
+button.recognize-btn:disabled {
+  background: #3d4148;
+  color: #80868b;
+  cursor: not-allowed;
+}
+
+button.afc-btn {
+  background: #2b2f36;
+  color: #e8eaed;
+  border: 1px solid #5f6368;
+  text-align: left;
+  line-height: 1.35;
+}
+
+button.afc-btn:hover:not(:disabled) {
+  border-color: #8ab4f8;
+}
+
+button.afc-btn.afc-btn-selected {
+  border-color: #8ab4f8;
+  background: #1c2838;
+  box-shadow: 0 0 0 2px #4c6ef5;
+}
+
+.participant-hint kbd {
+  display: inline-block;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.8rem;
+  font-family: inherit;
+  border-radius: 4px;
+  border: 1px solid #5f6368;
+  background: #181b20;
+  color: #e8eaed;
+}
+
+.participant-panel:focus {
+  outline: none;
+}
+
+.run-id-form {
+  margin-bottom: 1.5rem;
+  text-align: left;
+}
+
+.run-id-form label {
+  display: block;
+  font-size: 0.85rem;
+  color: #9aa0a6;
+  margin-bottom: 0.35rem;
+}
+
+.run-id-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid #3d4148;
+  background: #181b20;
+  color: #e8eaed;
+  font-size: 0.95rem;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.status-err {
+  color: #ff8787;
+  font-size: 0.9rem;
+  margin-top: 1rem;
+}
+
+.afc-prompt {
+  font-size: 1.05rem;
+  margin: 1rem 0 0.5rem;
+  font-weight: 500;
+}

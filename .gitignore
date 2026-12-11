@@ -33,6 +33,8 @@ frontend.html
 # Local runtime data — do not publish (RAG, dialogue, exports)
 aromagen/data/dialogue/dialogue_*.jsonl
 aromagen/data/pilot_recognition_times.jsonl
+aromagen/data/pilot_participant_responses.jsonl
+aromagen/data/backups/
 aromagen/data/exports/pilot_recognition_times.csv
 aromagen/data/exports/pilot_recognition_times.xlsx
 aromagen/data/interaction_log.jsonl

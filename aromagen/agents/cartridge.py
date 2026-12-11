@@ -90,6 +90,24 @@ def check_compatibility_warnings(
     return warnings
 
 
+def filter_catalog_by_max_location(
+    catalog: Dict[str, Dict[str, Any]], max_location: int
+) -> Dict[str, Dict[str, Any]]:
+    """Keep odorants whose slot location is in 1..max_location (e.g. smell1 = 6)."""
+    if max_location >= 12:
+        return dict(catalog)
+    out: Dict[str, Dict[str, Any]] = {}
+    for name, meta in catalog.items():
+        loc = meta.get("location")
+        try:
+            slot = int(loc)
+        except (TypeError, ValueError):
+            continue
+        if 1 <= slot <= max_location:
+            out[name] = meta
+    return out
+
+
 def catalog_name_by_slot(catalog: Dict[str, Dict[str, Any]]) -> Dict[int, str]:
     """Map BLE scent_id (1–12) to catalog odorant name."""
     out: Dict[int, str] = {}

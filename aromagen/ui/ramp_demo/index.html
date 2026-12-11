@@ -34,6 +34,10 @@
         <button type="button" id="studyExportBtn">Download data (CSV for Excel)</button>
       </div>
       <label class="study-lock"><input type="checkbox" id="studyManualLock" /> Lock manual tier / preset / emission during study run</label>
+      <label class="study-lock"><input type="checkbox" id="useParticipantTablet" checked /> Participant tablet (hide facilitator Recognize A/B)</label>
+      <label class="study-participant-url">Participant tablet URL
+        <input type="text" id="participantTabletUrl" readonly onclick="this.select()" />
+      </label>
       <p><strong>Progress:</strong> <span id="studyProgress">—</span></p>
       <p><strong>Current trial:</strong> <span id="studyStepLabel">—</span></p>
       <p id="studyRestLabel" class="study-rest" aria-live="polite">—</p>
@@ -107,13 +111,30 @@
       </div>
       <div id="tierChart" class="tier-chart-host"></div>
     </section>
+
+    <section class="tier-compare" id="tierAccuracySection" aria-labelledby="tierAccuracyHeading">
+      <h2 id="tierAccuracyHeading">3-AFC accuracy by condition</h2>
+      <p class="tier-compare-note">Percent correct on participant tablet · per smell A / B · updates every few seconds from <code>pilot_participant_responses.jsonl</code></p>
+      <small class="tier-compare-note">Requires participant tablet + tier/policy on smell sync (study run). Older AFC rows without tier are omitted.</small>
+      <div class="chart-legend chart-legend-wide">
+        <span><span class="legend-swatch legend-a"></span> Indep A</span>
+        <span><span class="legend-swatch legend-b"></span> Indep B</span>
+        <span><span class="legend-swatch legend-kv-a"></span> KV A</span>
+        <span><span class="legend-swatch legend-kv-b"></span> KV B</span>
+        <span><span class="legend-swatch legend-mask-a"></span> Mask A</span>
+        <span><span class="legend-swatch legend-mask-b"></span> Mask B</span>
+      </div>
+      <div id="tierAccuracyChart" class="tier-chart-host"></div>
+    </section>
   </main>
   <script>
     window.AROMAGEN_API_BASE = window.AROMAGEN_API_BASE || 'http://127.0.0.1:8000';
   </script>
   <script src="kv_presets.js?v=3"></script>
-  <script src="pilot_tier_compare.js?v=8"></script>
-  <script src="pilot_study_runner.js?v=3"></script>
-  <script src="ramp_demo.js?v=27"></script>
+  <script src="pilot_tier_compare.js?v=10"></script>
+  <script src="pilot_tier_accuracy.js?v=1"></script>
+  <script src="participant_bridge.js?v=2"></script>
+  <script src="pilot_study_runner.js?v=4"></script>
+  <script src="ramp_demo.js?v=28"></script>
 </body>
 </html>

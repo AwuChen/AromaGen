@@ -13,6 +13,31 @@
     kv_cache: { A: '#228be6', B: '#e03131' },
     kv_mask: { A: '#0ca678', B: '#f08c00' },
   };
+  const SANDBOX_PARTICIPANTS = new Set(['test', 'test02', 'test4', 'test5', 'int01']);
+
+  function normalizeParticipantId(pid) {
+    return String(pid || '')
+      .trim()
+      .toLowerCase()
+      .replace(/_/g, '');
+  }
+
+  function isSandboxRow(row) {
+    return SANDBOX_PARTICIPANTS.has(normalizeParticipantId(row.participant_id));
+  }
+
+  function stripSandboxFromStore(store) {
+    TIERS.forEach(function (tier) {
+      POLICIES.forEach(function (pol) {
+        const bucket = store[tier] && store[tier][pol];
+        if (!bucket) return;
+        store[tier][pol] = bucket.filter(function (r) {
+          return !isSandboxRow(r);
+        });
+      });
+    });
+    return store;
+  }
 
   const SVG_W = 1080;
   const SVG_H = 280;
@@ -65,7 +90,7 @@
           if (Array.isArray(parsed[t] && parsed[t][p])) out[t][p] = parsed[t][p];
         });
       });
-      return out;
+      return stripSandboxFromStore(out);
     } catch (e) {
       return emptyStore();
     }
@@ -115,6 +140,7 @@
   }
 
   function pushRow(store, row) {
+    if (isSandboxRow(row)) return false;
     const tier = row.tier;
     const pol = normalizePolicy(row.policy);
     if (!TIERS.includes(tier)) return false;
@@ -208,6 +234,7 @@
         (data.trials || []).forEach(function (row) {
           pushRow(store, row);
         });
+        stripSandboxFromStore(store);
         saveStore(store);
         flattenStore(store).forEach(function (r) {
           if (!before[rowKey(r)]) return;
@@ -427,7 +454,14 @@
     const resetBtn = document.getElementById('tierCompareReset');
     if (resetBtn) {
       resetBtn.addEventListener('click', function () {
-        if (window.confirm('Clear recognition times in this browser and in aromagen/data?')) clearAll();
+        if (window.confirm('Clear recognition times and 3-AFC accuracy logs (browser + aromagen/data)?')) {
+          clearAll();
+          if (global.PilotTierAccuracy && global.PilotTierAccuracy.clearServer) {
+            global.PilotTierAccuracy.clearServer().then(function () {
+              if (global.PilotTierAccuracy.refresh) global.PilotTierAccuracy.refresh();
+            });
+          }
+        }
       });
     }
     hydrateFromDisk();

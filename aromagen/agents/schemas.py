@@ -17,6 +17,7 @@ class ComposeRequest(BaseModel):
     sentence: str = Field(min_length=1)
     pulse_schedule: Optional[PulseSchedule] = None
     include_generated_image: bool = True
+    palette_slots: Literal[6, 12] = 12
 
 
 def scent_name_literal(choices: list[str]):
@@ -63,6 +64,7 @@ class FeedbackRequest(BaseModel):
     latest_feedback: str = Field(min_length=1)
     session_id: Optional[str] = None
     pulse_schedule: Optional[PulseSchedule] = None
+    palette_slots: Literal[6, 12] = 12
 
 
 class FeedbackResponse(BaseModel):
@@ -242,6 +244,28 @@ class PilotRampEventRequest(BaseModel):
     elapsed_ms: float = Field(default=0.0, ge=0)
     accent_fraction: Optional[float] = None
     note: str = ""
+
+
+class PilotParticipantFacilitatorSync(BaseModel):
+    run_id: str = Field(min_length=1)
+    participant_id: str = ""
+    trial_index: int = Field(default=-1, ge=-1)
+    phase: Literal["waiting", "smell_A", "smell_B", "afc", "rest", "idle"] = "waiting"
+    smell_key: Literal["", "A", "B"] = ""
+    target_descriptor: str = ""
+    navigation_tier: Literal["", "intra", "adjacent", "distant"] = ""
+    emission_policy: Literal["", "independent", "kv_cache", "kv_mask"] = ""
+    message: str = ""
+
+
+class PilotParticipantRunRequest(BaseModel):
+    run_id: str = Field(min_length=1)
+
+
+class PilotParticipantAfcRequest(BaseModel):
+    run_id: str = Field(min_length=1)
+    choice_index: int = Field(ge=0, le=2)
+    choice_label: str = ""
 
 
 class PilotRecognitionTrial(BaseModel):

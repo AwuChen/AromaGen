@@ -328,6 +328,24 @@ button.accent {
   white-space: pre-wrap;
 }
 
+.study-participant-url {
+  display: block;
+  font-size: 0.85rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.study-participant-url input {
+  width: 100%;
+  margin-top: 0.35rem;
+  box-sizing: border-box;
+  font-size: 0.75rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #3d4148;
+  background: #181b20;
+  color: #9aa0a6;
+}
+
 .study-queue-details summary {
   cursor: pointer;
   font-size: 0.85rem;

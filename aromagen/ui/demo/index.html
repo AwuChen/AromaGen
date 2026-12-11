@@ -222,6 +222,14 @@
           <button type="button" id="playSequenceBtn" class="frequency-control-btn frequency-control-btn-primary" onclick="playSequenceOnDevice()">Play</button>
         </div>
 
+        <div class="frequency-controls-row frequency-controls-row-palette">
+          <span class="palette-switch-label">Palette</span>
+          <div class="palette-switch" role="group" aria-label="Odorant base count">
+            <button type="button" id="paletteSlots6Btn" class="frequency-control-btn">Base 6</button>
+            <button type="button" id="paletteSlots12Btn" class="frequency-control-btn is-active">Base 12</button>
+          </div>
+        </div>
+
         <div class="frequency-controls-row">
           <button type="button" id="textualFeedbackToggleBtn" class="frequency-control-btn">Textual feedback</button>
           <button type="button" id="historyToggleBtn" class="frequency-control-btn" onclick="toggleHistoryPanel()">History</button>
@@ -305,6 +313,6 @@
     <div class="history-list" id="historyList"></div>
   </aside>
 
-  <script src="script.js?v=20"></script>
+  <script src="script.js?v=21"></script>
 </body>
 </html>

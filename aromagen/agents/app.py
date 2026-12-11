@@ -27,6 +27,9 @@ from .schemas import (
     SimplexPrepareAnchorsRequest,
     DevicePlayItem,
     DevicePlaySequenceRequest,
+    PilotParticipantAfcRequest,
+    PilotParticipantFacilitatorSync,
+    PilotParticipantRunRequest,
     PilotRampEventRequest,
     PilotRecognitionTrial,
     PlaybackDeltaRequest,
@@ -37,6 +40,14 @@ from .schemas import (
     PulseSchedule,
 )
 from .playback_delta import expand_delta_train
+from .pilot_afc_store import clear_afc_log, load_afc_for_chart
+from .pilot_participant_hub import (
+    consume_participant_recognized,
+    facilitator_sync,
+    get_state as participant_hub_state,
+    participant_afc_choice,
+    participant_recognize,
+)
 from .pilot_recognition_store import append_trial, clear_trials, export_trials_csv, load_trials
 from .simplex_triangle import prepare_triangle
 from .simplex import (
@@ -73,6 +84,7 @@ from .cartridge import (
     build_catalog_scents,
     catalog_name_by_slot,
     check_compatibility_warnings,
+    filter_catalog_by_max_location,
     get_cartridge_status,
     load_cartridge_config,
     validate_composition,
@@ -186,6 +198,17 @@ def _validate_and_expand(
 def _cartridge_context() -> Tuple[Dict[str, Any], Dict[str, Dict[str, Any]]]:
     config = load_cartridge_config(settings.cartridge_sets_path)
     catalog = build_catalog_scents(config)
+    return config, catalog
+
+
+def _palette_slots_value(slots: int) -> int:
+    return 6 if slots == 6 else 12
+
+
+def _catalog_for_palette_slots(slots: int) -> Tuple[Dict[str, Any], Dict[str, Dict[str, Any]]]:
+    config, catalog = _cartridge_context()
+    max_loc = _palette_slots_value(slots)
+    catalog = filter_catalog_by_max_location(catalog, max_loc)
     return config, catalog
 
 
@@ -550,6 +573,64 @@ def pilot_recognition_times_clear() -> Dict[str, Any]:
     return {"success": True}
 
 
+@app.post("/pilot/participant/facilitator/sync")
+def pilot_participant_facilitator_sync(body: PilotParticipantFacilitatorSync) -> Dict[str, Any]:
+    """Facilitator UI pushes smell phase / rest for the participant tablet."""
+    state = facilitator_sync(
+        body.run_id,
+        participant_id=body.participant_id,
+        trial_index=body.trial_index,
+        phase=body.phase,
+        smell_key=body.smell_key,
+        target_descriptor=body.target_descriptor,
+        navigation_tier=body.navigation_tier,
+        emission_policy=body.emission_policy,
+        message=body.message,
+    )
+    return {"success": True, "state": state}
+
+
+@app.get("/pilot/participant/state")
+def pilot_participant_state_get(run_id: str = Query(..., min_length=1)) -> Dict[str, Any]:
+    state = participant_hub_state(run_id)
+    if state is None:
+        return {"success": True, "state": None}
+    return {"success": True, "state": state}
+
+
+@app.get("/pilot/participant/recognized")
+def pilot_participant_recognized_poll(
+    run_id: str = Query(..., min_length=1),
+    smell_key: str = Query(..., pattern="^[AB]$"),
+) -> Dict[str, Any]:
+    elapsed = consume_participant_recognized(run_id, smell_key)
+    return {"recognized": elapsed is not None, "elapsed_s": elapsed}
+
+
+@app.post("/pilot/participant/recognize")
+def pilot_participant_recognize_post(body: PilotParticipantRunRequest) -> Dict[str, Any]:
+    state = participant_recognize(body.run_id)
+    return {"success": True, "state": state}
+
+
+@app.post("/pilot/participant/afc")
+def pilot_participant_afc_post(body: PilotParticipantAfcRequest) -> Dict[str, Any]:
+    state = participant_afc_choice(body.run_id, body.choice_index, body.choice_label)
+    return {"success": True, **state}
+
+
+@app.get("/pilot/afc_accuracy")
+def pilot_afc_accuracy() -> Dict[str, Any]:
+    """3-AFC correctness rows for facilitator accuracy chart."""
+    return {"events": load_afc_for_chart()}
+
+
+@app.delete("/pilot/afc_accuracy")
+def pilot_afc_accuracy_clear() -> Dict[str, Any]:
+    clear_afc_log()
+    return {"success": True}
+
+
 @app.get("/pilot/recognition_times/export.csv")
 def pilot_recognition_times_export_csv() -> PlainTextResponse:
     """Download recognition times as CSV (Excel-friendly UTF-8 BOM)."""
@@ -599,16 +680,20 @@ def cartridge_status() -> Dict[str, Any]:
 
 
 @app.get("/cartridge/active")
-def cartridge_active() -> Dict[str, Any]:
-    """The fixed 12-odorant catalog with slot locations (for playback)."""
+def cartridge_active(palette_slots: int = Query(default=12, ge=6, le=12)) -> Dict[str, Any]:
+    """Active odorant catalog with slot locations (palette_slots 6 or 12 for playback)."""
     try:
-        config, catalog = _cartridge_context()
+        config, catalog = _catalog_for_palette_slots(palette_slots)
     except FileNotFoundError as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+    status = get_cartridge_status(config)
+    status["odorant_count"] = len(catalog)
+    status["palette_slots"] = _palette_slots_value(palette_slots)
     return {
-        "status": get_cartridge_status(config),
+        "status": status,
         "scents": catalog,
+        "palette_slots": _palette_slots_value(palette_slots),
     }
 
 
@@ -737,8 +822,10 @@ def simplex_prepare_triangle(request: SimplexPrepareAnchorsRequest) -> Dict[str,
 @app.post("/compose", response_model=ComposeResponse)
 def compose(request: ComposeRequest) -> ComposeResponse:
     try:
-        config, catalog = _cartridge_context()
+        config, catalog = _catalog_for_palette_slots(request.palette_slots)
         cartridge_status = get_cartridge_status(config)
+        cartridge_status["odorant_count"] = len(catalog)
+        cartridge_status["palette_slots"] = request.palette_slots
     except FileNotFoundError as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -803,8 +890,10 @@ def generated_image_status(session_id: str) -> Dict[str, Any]:
 @app.post("/feedback", response_model=FeedbackResponse)
 def feedback(request: FeedbackRequest) -> FeedbackResponse:
     try:
-        config, catalog = _cartridge_context()
+        config, catalog = _catalog_for_palette_slots(request.palette_slots)
         cartridge_status = get_cartridge_status(config)
+        cartridge_status["odorant_count"] = len(catalog)
+        cartridge_status["palette_slots"] = request.palette_slots
     except FileNotFoundError as e:
         raise HTTPException(status_code=500, detail=str(e))
 

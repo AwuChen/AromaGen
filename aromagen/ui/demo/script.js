@@ -1013,9 +1013,38 @@ Below is the original code for scent composition from death_sentence/script.js, 
 */
 
 // Base notes are loaded from the cartridge API; fallback to scent_classification.json
+const PALETTE_SLOTS_STORAGE_KEY = 'aromagen_demo_palette_slots';
 const baseNotes = [];
 let scentsData = {};
 let currentSequence = null; // Store the last generated sequence for playback
+
+function getPaletteSlots() {
+  try {
+    const raw = localStorage.getItem(PALETTE_SLOTS_STORAGE_KEY);
+    if (raw === '6') return 6;
+  } catch (e) { /* ignore */ }
+  return 12;
+}
+
+function setPaletteSlots(slots) {
+  const value = slots === 6 ? 6 : 12;
+  try {
+    localStorage.setItem(PALETTE_SLOTS_STORAGE_KEY, String(value));
+  } catch (e) { /* ignore */ }
+  updatePaletteSwitchUi(value);
+  return value;
+}
+
+function updatePaletteSwitchUi(slots) {
+  const six = document.getElementById('paletteSlots6Btn');
+  const twelve = document.getElementById('paletteSlots12Btn');
+  if (six) six.classList.toggle('is-active', slots === 6);
+  if (twelve) twelve.classList.toggle('is-active', slots === 12);
+}
+
+function maxPlayableScentId() {
+  return getPaletteSlots() === 6 ? 6 : 12;
+}
 
 // Feedback loop session state
 let sessionOriginalSentence = null;
@@ -1026,7 +1055,8 @@ let isInFeedbackMode = false;
 
 // Load the fixed 12-odorant catalog (slot locations for device playback)
 function loadActiveCartridgeScents() {
-  return fetch(API_BASE + '/cartridge/active')
+  const slots = getPaletteSlots();
+  return fetch(API_BASE + '/cartridge/active?palette_slots=' + encodeURIComponent(slots))
     .then(function (res) {
       if (!res.ok) throw new Error('Cartridge API unavailable');
       return res.json();
@@ -1050,6 +1080,38 @@ function loadActiveCartridgeScents() {
     });
 }
 
+function initPaletteSwitch() {
+  const slots = getPaletteSlots();
+  updatePaletteSwitchUi(slots);
+  const six = document.getElementById('paletteSlots6Btn');
+  const twelve = document.getElementById('paletteSlots12Btn');
+  function onPick(next) {
+    if (getPaletteSlots() === next) return;
+    setPaletteSlots(next);
+    loadActiveCartridgeScents().catch(function () {});
+    const statusEl = document.getElementById('frequencyTranscriptionStatus');
+    if (statusEl) {
+      statusEl.textContent =
+        next === 6
+          ? 'Base 6 — compose and play use slots 1–6 (smell1 board).'
+          : 'Base 12 — full wearable cartridge set (slots 1–12).';
+    }
+  }
+  if (six) six.addEventListener('click', function () { onPick(6); });
+  if (twelve) twelve.addEventListener('click', function () { onPick(12); });
+  fetch('http://127.0.0.1:5001/health')
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (h) {
+      if (!h || h.max_scent_id !== 6) return;
+      try {
+        if (localStorage.getItem(PALETTE_SLOTS_STORAGE_KEY)) return;
+      } catch (e) { return; }
+      onPick(6);
+    })
+    .catch(function () {});
+}
+
+initPaletteSwitch();
 loadActiveCartridgeScents();
 
 // Interaction logging (the "Log" button + "Open Log Sheet") depends on a
@@ -1180,7 +1242,8 @@ async function composeScent(sentence) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         sentence: sentence,
-        include_generated_image: isSceneImageEnabled()
+        include_generated_image: isSceneImageEnabled(),
+        palette_slots: getPaletteSlots()
       })
     });
     if (!res.ok) {
@@ -1207,7 +1270,8 @@ async function feedbackScent(feedbackText) {
         original_sequence: sessionOriginalSequence,
         prior_rounds: sessionHistory,
         latest_feedback: feedbackText,
-        session_id: sessionId
+        session_id: sessionId,
+        palette_slots: getPaletteSlots()
       })
     });
     if (!res.ok) {
@@ -1559,15 +1623,16 @@ async function playSequenceOnDevice() {
       continue;
     }
     const locId = parseInt(meta.location);
-    if (locId < 1 || locId > 12) {
-      console.warn(`Skipping scent outside device range (1-12): ${item.scent_name} (location=${locId})`);
+    const maxId = maxPlayableScentId();
+    if (locId < 1 || locId > maxId) {
+      console.warn(`Skipping scent outside device range (1-${maxId}): ${item.scent_name} (location=${locId})`);
       continue;
     }
     bleSequence.push({ scent_id: locId, duration: hasDurationOverride ? durationOverride : item.scent_duration });
   }
 
   if (bleSequence.length === 0) {
-    alert('No playable scents in sequence (all scents are outside device range 1-12).');
+    alert('No playable scents in sequence (all scents are outside device range 1-' + maxPlayableScentId() + ').');
     return;
   }
 

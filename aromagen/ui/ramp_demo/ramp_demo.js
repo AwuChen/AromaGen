@@ -382,6 +382,9 @@ function finalizeExpandRecognition() {
       trial.emissionPolicy,
       meta
     );
+    if (window.PilotTierAccuracy && window.PilotTierAccuracy.refresh) {
+      window.PilotTierAccuracy.refresh();
+    }
   } else if (window.PilotStudyRunner && window.PilotStudyRunner.onTrialRecorded) {
     window.PilotStudyRunner.onTrialRecorded();
   }
@@ -710,9 +713,60 @@ async function playTrainChunk(pulses, startIndex) {
   }
 }
 
+async function applyParticipantRecognizeIfNeeded(smellKey) {
+  const bridge = window.PilotParticipantBridge;
+  if (!bridge || !bridge.enabled()) return false;
+  const elapsed = await bridge.pollRecognized(smellKey);
+  if (elapsed == null || !isFinite(elapsed)) return false;
+  if (smellKey === 'A') {
+    if (trial.smellARecognized) return false;
+    trial.smellARecognized = true;
+    ensureExpandSmellClock('A');
+    trial.timeRecognizeA_s = elapsed;
+    logLine('Participant recognize A — t=' + elapsed.toFixed(2) + 's');
+    postPilotEvent(
+      'recognize',
+      trial.nextIndex,
+      'smell_A|participant',
+      elapsed * 1000
+    );
+    if (window.PilotTierCompare) {
+      window.PilotTierCompare.setCurrentPartial(
+        trial.navigationTier,
+        trial.emissionPolicy,
+        elapsed,
+        null
+      );
+    }
+  } else if (smellKey === 'B') {
+    if (trial.smellBRecognized) return false;
+    trial.smellBRecognized = true;
+    ensureExpandSmellClock('B');
+    trial.timeRecognizeB_s = elapsed;
+    logLine('Participant recognize B — t=' + elapsed.toFixed(2) + 's');
+    postPilotEvent(
+      'recognize',
+      trial.nextIndex,
+      'smell_B|participant',
+      elapsed * 1000
+    );
+  }
+  return true;
+}
+
 async function loopSmellUntilRecognized(slice, pulseStart, smellKey, desc) {
   if (!slice.length) return;
   trial.expandSmellPhase = smellKey;
+  if (window.PilotParticipantBridge && window.PilotParticipantBridge.sync) {
+    window.PilotParticipantBridge.sync({
+      phase: smellKey === 'A' ? 'smell_A' : 'smell_B',
+      smell_key: smellKey,
+      target_descriptor: desc,
+      navigation_tier: trial && trial.navigationTier,
+      emission_policy: trial && trial.emissionPolicy,
+    });
+    window.PilotParticipantBridge.applyFacilitatorRecognizeUi();
+  }
   trial.currentSmellLabel =
     'smell ' + smellKey + ' — ' + desc + ' (loop — press Recognize smell ' + smellKey + ')';
   setText(ui.phaseLabel, trial.currentSmellLabel);
@@ -725,6 +779,10 @@ async function loopSmellUntilRecognized(slice, pulseStart, smellKey, desc) {
     trial.smellBRecognized = false;
     if (ui.recognizeABtn) ui.recognizeABtn.disabled = true;
     if (ui.recognizeBBtn) ui.recognizeBBtn.disabled = false;
+  }
+  if (window.PilotParticipantBridge && window.PilotParticipantBridge.enabled()) {
+    if (ui.recognizeABtn) ui.recognizeABtn.disabled = true;
+    if (ui.recognizeBBtn) ui.recognizeBBtn.disabled = true;
   }
 
   logLine(
@@ -743,7 +801,14 @@ async function loopSmellUntilRecognized(slice, pulseStart, smellKey, desc) {
   }
 
   while (trial.running && !recognized()) {
+    if (await applyParticipantRecognizeIfNeeded(smellKey)) break;
     await playSmellCycleInterruptible(slice, pulseStart, smellKey);
+  }
+  if (window.PilotParticipantBridge && window.PilotParticipantBridge.waitWhileAfc) {
+    await window.PilotParticipantBridge.waitWhileAfc();
+  }
+  if (smellKey === 'B' && trial.smellBRecognized && !trial.studyRowCommitted) {
+    finalizeExpandRecognition();
   }
 }
 
@@ -769,6 +834,16 @@ async function fetchDeltaBCycle(idleSecondsBefore) {
 
 async function loopSmellKVUntilRecognized(nameB, clearanceSec) {
   trial.expandSmellPhase = 'B';
+  if (window.PilotParticipantBridge && window.PilotParticipantBridge.sync) {
+    window.PilotParticipantBridge.sync({
+      phase: 'smell_B',
+      smell_key: 'B',
+      target_descriptor: nameB,
+      navigation_tier: trial && trial.navigationTier,
+      emission_policy: trial && trial.emissionPolicy,
+    });
+    window.PilotParticipantBridge.applyFacilitatorRecognizeUi();
+  }
   trial.currentSmellLabel =
     trial.emissionPolicy === 'kv_mask'
       ? 'smell B — ' + nameB + ' (cover, then KV gap)'
@@ -777,10 +852,14 @@ async function loopSmellKVUntilRecognized(nameB, clearanceSec) {
   trial.smellBRecognized = false;
   if (ui.recognizeABtn) ui.recognizeABtn.disabled = true;
   if (ui.recognizeBBtn) ui.recognizeBBtn.disabled = false;
+  if (window.PilotParticipantBridge && window.PilotParticipantBridge.enabled()) {
+    if (ui.recognizeBBtn) ui.recognizeBBtn.disabled = true;
+  }
   if (trial.recipeMapB) showActiveTargetMix(nameB, trial.recipeMapB);
 
   let firstCycle = true;
   while (trial.running && !trial.smellBRecognized) {
+    if (await applyParticipantRecognizeIfNeeded('B')) break;
     const idle = firstCycle ? clearanceSec : 0;
     firstCycle = false;
     const slice = await fetchDeltaBCycle(idle);
@@ -792,6 +871,12 @@ async function loopSmellKVUntilRecognized(nameB, clearanceSec) {
       continue;
     }
     await playSmellCycleInterruptible(slice, trial.nextIndex, 'B');
+  }
+  if (window.PilotParticipantBridge && window.PilotParticipantBridge.waitWhileAfc) {
+    await window.PilotParticipantBridge.waitWhileAfc();
+  }
+  if (trial.smellBRecognized && !trial.studyRowCommitted) {
+    finalizeExpandRecognition();
   }
 }
 
@@ -815,6 +900,12 @@ async function playExpandUntilRecognized(pulses, boundaries, clearanceSec, nameA
   if (!trial.running) return;
 
   if (clearanceSec > 0) {
+    if (window.PilotParticipantBridge && window.PilotParticipantBridge.sync) {
+      window.PilotParticipantBridge.sync({
+        phase: 'waiting',
+        message: 'Brief pause between smells…',
+      });
+    }
     trial.expandSmellPhase = 'clearance';
     trial.currentSmellLabel = 'clearance (' + clearanceSec + 's, no pulses)';
     setText(ui.phaseLabel, trial.currentSmellLabel);

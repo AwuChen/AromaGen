@@ -614,6 +614,30 @@ body {
   position: relative;
 }
 
+.frequency-controls-row-palette {
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-bottom: 0.25rem;
+}
+
+.palette-switch-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.palette-switch {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.palette-switch .frequency-control-btn.is-active {
+  background: rgba(127, 208, 255, 0.22);
+  border-color: rgba(127, 208, 255, 0.55);
+}
+
 .frequency-image-upload-label {
   position: relative;
   cursor: pointer;

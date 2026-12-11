@@ -2,12 +2,14 @@
   var MODES = [
     { id: 'study', label: 'Multimodal', href: '/demo/' },
     { id: 'simplex', label: 'Simplex navigation', href: '/simplex/' },
-    { id: 'kv', label: 'KV-cache pilot', href: '/ramp_demo/' },
+    { id: 'kv', label: 'KV facilitator', href: '/ramp_demo/' },
+    { id: 'kv_participant', label: 'KV participant', href: '/ramp_demo/participant.html' },
   ];
 
   var path = window.location.pathname || '';
   var active = 'study';
   if (path.indexOf('/simplex') !== -1) active = 'simplex';
+  else if (path.indexOf('/ramp_demo/participant') !== -1) active = 'kv_participant';
   else if (path.indexOf('/ramp_demo') !== -1) active = 'kv';
 
   var nav = document.createElement('nav');

@@ -241,6 +241,12 @@
     showCurrentStep();
     resting = false;
     setText(ui().restLabel, 'Play A→B sequence, then Recognize A and B');
+    if (global.PilotParticipantBridge && global.PilotParticipantBridge.sync) {
+      global.PilotParticipantBridge.sync({
+        phase: 'waiting',
+        message: 'Waiting for facilitator to start…',
+      });
+    }
     syncStudyPlaybackGate();
   }
 
@@ -250,6 +256,12 @@
       return;
     }
     const step = activeRun.steps[stepIndex];
+    if (global.PilotParticipantBridge && global.PilotParticipantBridge.sync) {
+      global.PilotParticipantBridge.sync({
+        phase: 'rest',
+        message: 'Rest — please wait.',
+      });
+    }
     beginRest(step.restAfter_s || activeRun.rest_between_trials_s, step.restNote || '');
   }
 
@@ -281,6 +293,9 @@
           return i + 1 + '. ' + s.tier + ' ' + s.presetKey + ' ' + s.policy;
         })
         .join('\n');
+    }
+    if (global.PilotParticipantBridge && global.PilotParticipantBridge.updateLink) {
+      global.PilotParticipantBridge.updateLink(run.run_id);
     }
     advanceStep();
   }

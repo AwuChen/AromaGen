@@ -6,6 +6,16 @@
 
 ---
 
+## Participant tablet
+
+- Tab **KV participant** (or `/ramp_demo/participant.html?run_id=…`).
+- Facilitator copies **Participant tablet URL** from the study run panel after **Build randomized queue & start** (same `run_id`).
+- Participant sees a **timer**, **Space** = I recognize this smell, then **3-AFC** (↑/↓ to highlight a label, **Space** or **Enter** to confirm; mouse/touch still work).
+- With **Participant tablet** checked on the facilitator view, **Recognize A/B** on the facilitator laptop is disabled; playback still runs on the facilitator machine.
+- Responses append to `aromagen/data/pilot_participant_responses.jsonl`.
+
+---
+
 ## Before the participant
 
 1. Stack: `./scripts/ensure_demo_stack.sh` · device connected · vent path clear for **Distant** trials.
@@ -48,7 +58,8 @@ Button clicks remain in `pilot_ramp` dialogue JSONL for audit (`note` includes e
 | Source | Contents |
 | --- | --- |
 | `aromagen/data/pilot_recognition_times.jsonl` | One row per finished trial: `participant_id`, `run_id`, `trial_index`, tier, policy, preset, descriptors, `tA_s`, `tB_s`, `mask_agent`, `session_id`, `ts` |
-| Hub **Download data (CSV for Excel)** | Same rows, UTF-8 BOM CSV |
+| `aromagen/data/pilot_participant_responses.jsonl` | Per smell segment: `event`=`afc` with `options` (3 labels), `choice_index`, `choice_label`, `correct_index`, `is_correct`, `target_descriptor`, tier/policy |
+| Hub **Download data (CSV for Excel)** | Trial rows merged with 3-AFC columns (`afc_A_*`, `afc_B_*`: options, choice, `is_correct`) from the responses log |
 | `python3 scripts/export_pilot_recognition.py` | Writes `aromagen/data/exports/pilot_recognition_times.csv` and `.xlsx` if `openpyxl` installed |
 
 Merge CSV with dialogue logs by `session_id` / timestamp for secondary DVs (comfort, notes).
